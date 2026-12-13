@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { ConnectionState } from '#lib/types.js';
+	import { pluralize } from '#lib/utils/format.js';
 
 	type Props = {
 		state: ConnectionState;
@@ -60,7 +61,7 @@
 		<span class="text-muted font-mono" title={endpointTooltip}>{endpointShort ?? '—'}</span>
 		{#if liveNodes !== null}
 			<span class="text-subtle">·</span>
-			<span class="text-muted">{liveNodes} {liveNodes === 1 ? 'node' : 'nodes'}</span>
+			<span class="text-muted">{pluralize(liveNodes, 'node')}</span>
 			{#if deadNodes !== null && deadNodes > 0}
 				<span class="text-error">· {deadNodes} dead</span>
 			{/if}

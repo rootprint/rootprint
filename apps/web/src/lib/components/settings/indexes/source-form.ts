@@ -1,6 +1,7 @@
 import { SOURCE_INPUT_FORMATS, FILE_MESSAGE_TYPES, KAFKA_LOG_LEVELS } from 'api/schemas';
 import type { CreateSourceInput, UpdateSourceInput } from 'api/schemas';
 import type { SourceDetail } from 'api/types';
+import { isPlainObject } from '#lib/utils/object.js';
 
 type SourceType = 'kinesis' | 'file' | 'kafka';
 type InputFormat = (typeof SOURCE_INPUT_FORMATS)[number];
@@ -85,10 +86,10 @@ export function parseClientParams(text: string): {
 	} catch {
 		return { error: 'Client params must be valid JSON.' };
 	}
-	if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+	if (!isPlainObject(parsed)) {
 		return { error: 'Client params must be a JSON object.' };
 	}
-	return { value: parsed as Record<string, unknown> };
+	return { value: parsed };
 }
 
 export function sourceDetailToForm(detail: SourceDetail): SourceFormState {
