@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { Check, ChevronDown, Search } from 'lucide-svelte';
+	import { Check, ChevronDown } from 'lucide-svelte';
+
+	import SearchInput from '#lib/components/ui/SearchInput.svelte';
 
 	let {
 		services,
@@ -79,17 +81,14 @@
 	class="dropdown border-line rounded-box bg-base-100 mt-1 w-64 border shadow-lg"
 >
 	<div class="border-line border-b p-2">
-		<label class="input input-sm w-full">
-			<Search class="text-muted size-3.5" aria-hidden="true" />
-			<input
-				bind:this={searchEl}
-				bind:value={query}
-				type="search"
-				placeholder="Search services…"
-				aria-label="Search services"
-				onkeydown={onKeydown}
-			/>
-		</label>
+		<SearchInput
+			class="w-full"
+			bind:ref={searchEl}
+			bind:value={query}
+			placeholder="Search services…"
+			label="Search services"
+			onkeydown={onKeydown}
+		/>
 	</div>
 	<div role="listbox" aria-label="Services" class="max-h-64 overflow-y-auto py-1">
 		{#if filtered.length === 0}
