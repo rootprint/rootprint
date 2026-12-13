@@ -2,7 +2,8 @@
 	import { page } from '$app/state';
 	import { get } from 'svelte/store';
 	import { createVirtualizer } from '@tanstack/svelte-virtual';
-	import { ChevronDown, ChevronRight, Search } from 'lucide-svelte';
+	import { ChevronDown, ChevronRight } from 'lucide-svelte';
+	import SearchInput from '#lib/components/ui/SearchInput.svelte';
 	import type { LevelBucket, LogField, LogFieldValueBucket } from '#lib/types.js';
 	import { serializeTimeRange } from '#lib/utils/fields.js';
 	import { buildFieldSections, type SectionKey } from '#lib/components/logs/field-list.js';
@@ -320,20 +321,18 @@
 	<div
 		class="border-line bg-base-100 sticky top-0 z-10 flex h-12 shrink-0 items-center border-b px-3"
 	>
-		<label class="input input-sm w-full gap-2">
-			<Search class="text-subtle size-3.5" aria-hidden="true" />
-			<input
-				type="text"
-				placeholder="Filter fields…"
-				aria-label="Filter fields"
-				bind:this={inputEl}
-				bind:value={searchTerm}
-				onkeydown={handleKeydown}
-			/>
+		<SearchInput
+			class="w-full gap-2"
+			placeholder="Filter fields…"
+			label="Filter fields"
+			bind:ref={inputEl}
+			bind:value={searchTerm}
+			onkeydown={handleKeydown}
+		>
 			{#if normalized && !isAllEmpty}
 				<span class="text-subtle text-xs tabular-nums">{matchCount}</span>
 			{/if}
-		</label>
+		</SearchInput>
 	</div>
 
 	<div bind:this={viewportEl} class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">

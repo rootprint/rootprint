@@ -2,6 +2,7 @@
 	import { ChevronLeft, GripVertical, Plus, Settings, X } from 'lucide-svelte';
 	import { dndzone } from 'svelte-dnd-action';
 
+	import SearchInput from '#lib/components/ui/SearchInput.svelte';
 	import type { LogField } from '#lib/types.js';
 	import type { DisplayMode } from 'api/types';
 
@@ -134,11 +135,12 @@
 			</button>
 		</div>
 		<div class="px-3 pt-2">
-			<input
-				bind:this={searchInputEl}
-				type="text"
-				class="input input-sm w-full font-mono text-xs"
+			<SearchInput
+				class="w-full"
+				inputClass="font-mono text-xs"
 				placeholder="Search fields…"
+				label="Search fields"
+				bind:ref={searchInputEl}
 				bind:value={searchTerm}
 			/>
 		</div>
