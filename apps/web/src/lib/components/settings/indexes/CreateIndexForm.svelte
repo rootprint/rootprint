@@ -1,14 +1,13 @@
 <script lang="ts">
-	import { tick } from 'svelte';
 	import { toast } from 'svelte-sonner';
-	import * as v from 'valibot';
 
 	import { goto, invalidate } from '$app/navigation';
 	import { DEP } from '#lib/api/deps.js';
-	import { issuesToPathErrors, toFormErrors } from '#lib/api/errors.js';
+	import { issuesToPathErrors } from '#lib/api/errors.js';
 	import { createIndex } from '#lib/api/indexes.js';
 	import SettingsRow from '#lib/components/ui/SettingsRow.svelte';
 	import { createIndexSchema, INDEX_MODES } from 'api/schemas';
+	import { FormSubmission } from './form-submission.svelte.js';
 	import DynamicMappingFields from './DynamicMappingFields.svelte';
 	import FieldMappingsEditor from './FieldMappingsEditor.svelte';
 	import { emptyIndexForm, formToCreateInput, otelLogsIndexForm } from './index-form';
@@ -19,22 +18,12 @@
 	];
 
 	let form = $state(emptyIndexForm());
-	let submitting = $state(false);
-	let fieldErrors = $state<Record<string, string>>({});
-	let formError = $state<string | null>(null);
-	let alertEl = $state<HTMLElement>();
-
-	// the submit button sits below the alert on long forms, so bring the alert into view
-	async function showFormError(message: string) {
-		formError = message;
-		await tick();
-		alertEl?.scrollIntoView({ block: 'nearest' });
-	}
+	const submission = new FormSubmission();
+	const { fieldErrors, formError, submitting } = $derived(submission);
 
 	function applyTemplate(build: typeof emptyIndexForm) {
 		form = build();
-		fieldErrors = {};
-		formError = null;
+		submission.reset();
 	}
 
 	const datetimeFields = $derived(
@@ -49,30 +38,20 @@
 
 	async function onsubmit(e: SubmitEvent) {
 		e.preventDefault();
-		fieldErrors = {};
-		formError = null;
 		form.timestampField = effectiveTimestampField;
 
-		const parsed = v.safeParse(createIndexSchema, formToCreateInput(form));
-		if (!parsed.success) {
-			fieldErrors = issuesToPathErrors(parsed.issues);
-			await showFormError('Please fix the highlighted fields.');
-			return;
-		}
-
-		submitting = true;
-		try {
-			const created = await createIndex(parsed.output);
-			toast.success('Index created');
-			await invalidate(DEP.indexes);
-			await goto(`/settings/indexes/${encodeURIComponent(created.indexId)}`);
-		} catch (err) {
-			const formErrors = toFormErrors(err, 'Failed to create index');
-			fieldErrors = formErrors.fieldErrors;
-			await showFormError(formErrors.message);
-		} finally {
-			submitting = false;
-		}
+		await submission.submit({
+			schema: createIndexSchema,
+			input: formToCreateInput(form),
+			mapIssues: issuesToPathErrors,
+			fallback: 'Failed to create index',
+			save: async (value) => {
+				const created = await createIndex(value);
+				toast.success('Index created');
+				await invalidate(DEP.indexes);
+				await goto(`/settings/indexes/${encodeURIComponent(created.indexId)}`);
+			}
+		});
 	}
 </script>
 
@@ -81,7 +60,7 @@
 	class="border-line rounded-box bg-base-100 divide-line flex flex-col divide-y border"
 >
 	{#if formError}
-		<div bind:this={alertEl} role="alert" class="alert alert-error mx-4 mt-4 text-sm">
+		<div bind:this={submission.alertEl} role="alert" class="alert alert-error mx-4 mt-4 text-sm">
 			{formError}
 		</div>
 	{/if}

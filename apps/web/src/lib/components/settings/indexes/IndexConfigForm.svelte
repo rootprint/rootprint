@@ -1,15 +1,13 @@
 <script lang="ts">
-	import { tick } from 'svelte';
 	import { toast } from 'svelte-sonner';
-	import * as v from 'valibot';
 
 	import { invalidate } from '$app/navigation';
 	import { DEP } from '#lib/api/deps.js';
-	import { issuesToFieldErrors, toFormErrors } from '#lib/api/errors.js';
 	import { saveIndexConfig } from '#lib/api/indexes.js';
 	import SettingsRow from '#lib/components/ui/SettingsRow.svelte';
 	import { saveIndexConfigSchema, type SaveIndexConfigInput } from 'api/schemas';
 	import type { IndexDetail } from 'api/types';
+	import { FormSubmission } from './form-submission.svelte.js';
 
 	let { detail }: { detail: IndexDetail } = $props();
 
@@ -21,22 +19,11 @@
 	let tracebackField = $state(initial.tracebackField ?? '');
 	let traceIdField = $state(initial.traceIdField);
 
-	let submitting = $state(false);
-	let fieldErrors = $state<Record<string, string>>({});
-	let formError = $state<string | null>(null);
-	let alertEl = $state<HTMLElement>();
-
-	// the submit button sits below the alert on long forms, so bring the alert into view
-	async function showFormError(message: string) {
-		formError = message;
-		await tick();
-		alertEl?.scrollIntoView({ block: 'nearest' });
-	}
+	const submission = new FormSubmission();
+	const { fieldErrors, formError, submitting } = $derived(submission);
 
 	async function onsubmit(e: SubmitEvent) {
 		e.preventDefault();
-		fieldErrors = {};
-		formError = null;
 
 		const payload: SaveIndexConfigInput = {
 			displayName: displayName.trim() === '' ? null : displayName.trim(),
@@ -46,25 +33,16 @@
 			traceIdField: traceIdField.trim()
 		};
 
-		const parsed = v.safeParse(saveIndexConfigSchema, payload);
-		if (!parsed.success) {
-			fieldErrors = issuesToFieldErrors(parsed.issues);
-			await showFormError('Please fix the highlighted fields.');
-			return;
-		}
-
-		submitting = true;
-		try {
-			await saveIndexConfig(detail.indexId, parsed.output);
-			toast.success('Index configuration saved');
-			await invalidate(DEP.index(detail.indexId));
-		} catch (err) {
-			const formErrors = toFormErrors(err, 'Failed to save config');
-			fieldErrors = formErrors.fieldErrors;
-			await showFormError(formErrors.message);
-		} finally {
-			submitting = false;
-		}
+		await submission.submit({
+			schema: saveIndexConfigSchema,
+			input: payload,
+			fallback: 'Failed to save config',
+			save: async (value) => {
+				await saveIndexConfig(detail.indexId, value);
+				toast.success('Index configuration saved');
+				await invalidate(DEP.index(detail.indexId));
+			}
+		});
 	}
 </script>
 
@@ -73,7 +51,7 @@
 	class="border-line rounded-box bg-base-100 divide-line flex flex-col divide-y border"
 >
 	{#if formError}
-		<div bind:this={alertEl} role="alert" class="alert alert-error mx-4 mt-4 text-sm">
+		<div bind:this={submission.alertEl} role="alert" class="alert alert-error mx-4 mt-4 text-sm">
 			{formError}
 		</div>
 	{/if}

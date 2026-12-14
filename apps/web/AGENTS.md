@@ -165,7 +165,7 @@ Defined in `src/app.css`. Add one only when DaisyUI plus utilities can't express
 - Controls with an adornment (icon, button, suffix) use DaisyUI 5's `<label class="input">` wrapper around a bare `<input>` (see `ui/SearchInput`). No button-on-input layouts that produce separate floating hover shapes.
 - Every control has a visible label or an `aria-label`.
 - Field-level errors render as `text-error text-xs` micro-text under the control (`ui/Field` is the contract), not inside an alert.
-- Form-level errors render as an `alert alert-error` at the top. On a page form longer than the viewport, scroll it into view on failure (see `settings/indexes/CreateIndexForm`).
+- Form-level errors render as an `alert alert-error` at the top. On a page form longer than the viewport, scroll it into view on failure (see `settings/indexes/form-submission.svelte.ts`).
 - The global focus style in `app.css` replaces DaisyUI's 2px ring with a 1px `base-content` border shift. Same footprint, no visual jump. Don't add `focus:ring-*` to form controls.
 
 ### Page Composition

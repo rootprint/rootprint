@@ -14,12 +14,12 @@
 		type ServiceErrorHttpStatus,
 		type ServiceErrorKind,
 		type ServiceErrorRow,
-		type ServiceErrors,
 		type ServiceHealthFailingOperation
 	} from '#lib/api/services.js';
 	import EmptyPanel from '#lib/components/ui/EmptyPanel.svelte';
 	import ToggleChip from '#lib/components/ui/ToggleChip.svelte';
 	import PanelError from '#lib/components/ui/PanelError.svelte';
+	import { SpanPages } from '#lib/stores/span-pages.svelte.js';
 	import { formatCount, formatDurationMs } from '#lib/utils/format.js';
 	import { readLastIndex } from '#lib/utils/last-index.js';
 	import { formatTimestamp } from '#lib/utils/time.js';
@@ -65,23 +65,19 @@
 	};
 	const KIND_OPTIONS = Object.entries(KIND_NAMES) as [ServiceErrorKind, string][];
 
-	let rows = $state.raw<ServiceErrorRow[]>([]);
-	let offset = $state(0);
-	let loading = $state(true);
-	let loadingMore = $state(false);
-	let atEnd = $state(false);
-	let failure = $state<unknown>(null);
-
 	const logIndex = readLastIndex();
-	let inflight: AbortController | null = null;
-	let seenKeys = new Set<string>();
+	const pages = new SpanPages({
+		pageSize: ERROR_PAGE_SIZE,
+		maxOffset: MAX_ERROR_OFFSET,
+		fetchPage: (pagination) =>
+			getServiceErrors({ service, startTs, endTs, operation, kind, httpStatus, ...pagination })
+	});
 
 	const columns = 'grid-cols-[7rem_minmax(0,1fr)_3.5rem_4.5rem_1.5rem]';
 	const minWidth = 'min-w-[21.5rem]';
 	const operationInTop = $derived(
 		operation === null || operations.some((candidate) => candidate.name === operation)
 	);
-	const scope = $derived({ service, startTs, endTs, operation, kind, httpStatus });
 	// The explorer has no kind or HTTP filter, so those ride along in its query box.
 	const tracesHref = $derived(
 		exploreHref(page.url, {
@@ -93,67 +89,6 @@
 				.join(' AND ')
 		})
 	);
-
-	// Callers must skip aborted requests first. A page-0 response replaces the list in one
-	// assignment so a new filter's rows never mix with the previous filter's.
-	function applyPage(result: ServiceErrors, pageOffset: number): void {
-		if (pageOffset === 0) seenKeys = new Set();
-		const fresh = result.rows.filter((row) => {
-			const key = row.traceId + row.spanId;
-			if (seenKeys.has(key)) return false;
-			seenKeys.add(key);
-			return true;
-		});
-		rows = pageOffset === 0 ? fresh : [...rows, ...fresh];
-		offset = pageOffset + ERROR_PAGE_SIZE;
-		atEnd = !result.hasMore || offset > MAX_ERROR_OFFSET;
-	}
-
-	async function fetchPage(pageOffset: number, filters = scope) {
-		failure = null;
-		inflight?.abort();
-		const controller = new AbortController();
-		inflight = controller;
-		try {
-			const result = await getServiceErrors({
-				...filters,
-				limit: ERROR_PAGE_SIZE,
-				offset: pageOffset,
-				signal: controller.signal
-			});
-			if (controller.signal.aborted) return;
-			applyPage(result, pageOffset);
-		} catch (error) {
-			if (controller.signal.aborted) return;
-			failure = error;
-			// A failed page-0 request must not leave a later retry appending onto rows from a
-			// previous, unrelated filter: mark "no page of the current request has loaded yet".
-			if (pageOffset === 0) offset = 0;
-		} finally {
-			if (!controller.signal.aborted) {
-				loading = false;
-				loadingMore = false;
-			}
-		}
-	}
-
-	$effect(() => {
-		loading = true;
-		loadingMore = false;
-		failure = null;
-		void fetchPage(0, scope);
-		return () => inflight?.abort();
-	});
-
-	/**
-	 * Doubles as the retry handler: at offset 0 no page of the current request has loaded yet, so
-	 * it reloads rather than appends.
-	 */
-	function loadPage() {
-		if (offset === 0) loading = true;
-		else loadingMore = true;
-		void fetchPage(offset);
-	}
 </script>
 
 <section class="flex flex-col gap-2" aria-label="Failing spans">
@@ -226,11 +161,11 @@
 		</div>
 	{/if}
 
-	{#if failure !== null && rows.length === 0}
-		<PanelError message="Couldn't load errors" error={failure} retry={loadPage} />
-	{:else if loading && rows.length === 0}
+	{#if pages.failure !== null && pages.rows.length === 0}
+		<PanelError message="Couldn't load errors" error={pages.failure} retry={pages.loadPage} />
+	{:else if pages.loading && pages.rows.length === 0}
 		<div class="skeleton h-64 w-full" role="status" aria-label="Loading errors"></div>
-	{:else if rows.length === 0 && atEnd}
+	{:else if pages.rows.length === 0 && pages.atEnd}
 		{@const filtered = operation !== null || kind !== null || httpStatus !== null}
 		<EmptyPanel title="No failing spans">
 			{filtered
@@ -246,7 +181,7 @@
 		<div
 			class={[
 				'border-line rounded-box overflow-x-auto border',
-				(loading || (failure !== null && offset === 0)) && 'opacity-60'
+				!pages.hasLoadedPage && 'opacity-60'
 			]}
 		>
 			<div class="divide-line divide-y {minWidth}">
@@ -259,7 +194,7 @@
 					<span class="text-right">Duration</span>
 					<span></span>
 				</div>
-				{#each rows as row (row.traceId + row.spanId)}
+				{#each pages.rows as row (row.traceId + row.spanId)}
 					<a
 						href={traceDetailHref(row.traceId, {
 							index: logIndex,
@@ -302,20 +237,20 @@
 				{/each}
 			</div>
 		</div>
-		{#if failure !== null}
+		{#if pages.failure !== null}
 			<PanelError
-				message={offset === 0 ? "Couldn't load errors" : "Couldn't load more errors"}
-				error={failure}
-				retry={loadPage}
+				message={pages.hasLoadedPage ? "Couldn't load more errors" : "Couldn't load errors"}
+				error={pages.failure}
+				retry={pages.loadPage}
 			/>
-		{:else if !atEnd}
+		{:else if !pages.atEnd}
 			<button
 				type="button"
 				class="btn btn-ghost btn-sm self-center"
-				disabled={loading || loadingMore}
-				onclick={loadPage}
+				disabled={pages.loading}
+				onclick={pages.loadPage}
 			>
-				{loadingMore ? 'Loading…' : 'Load more'}
+				{pages.loading && pages.hasLoadedPage ? 'Loading…' : 'Load more'}
 			</button>
 		{/if}
 	{/if}
