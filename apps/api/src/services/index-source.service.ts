@@ -43,15 +43,13 @@ function buildSourceParams(
 	current?: Record<string, unknown>
 ): Record<string, unknown> {
 	switch (input.sourceType) {
-		case 'kinesis': {
-			const { region: _region, endpoint: _endpoint, ...params } = current ?? {};
+		case 'kinesis':
 			return {
-				...params,
+				...current,
 				stream_name: input.streamName,
 				...(input.region ? { region: input.region } : {}),
 				...(input.endpoint ? { endpoint: input.endpoint } : {})
 			};
-		}
 		case 'file': {
 			const notification = current && singleSqsNotification(current);
 			if (current && !notification) {
