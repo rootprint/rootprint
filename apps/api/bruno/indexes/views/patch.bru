@@ -13,6 +13,7 @@ patch {
 body:json {
   {
     "name": "Errors last 24h (renamed)",
+    "filters": [{ "field": "attributes.items[0]", "value": "api", "exclude": false }],
     "columns": null,
     "timeRange": { "type": "absolute", "start": 1700000000, "end": 1700003600 }
   }

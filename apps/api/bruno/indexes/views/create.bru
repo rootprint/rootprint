@@ -15,7 +15,7 @@ body:json {
     "name": "Errors last 24h",
     "query": "level:error",
     "filters": [
-      { "field": "service", "value": "api", "exclude": false }
+      { "field": "attributes.service name", "value": "api", "exclude": false }
     ],
     "sortDirection": "desc",
     "columns": ["timestamp", "message"],

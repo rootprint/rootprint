@@ -1,5 +1,6 @@
 import * as v from 'valibot';
 
+import { FILTER_FIELD_PATTERN } from '../lib/quickwit/query.js';
 import type { Filter } from '../types.js';
 
 export const fieldName = v.pipe(
@@ -11,7 +12,7 @@ export const fieldName = v.pipe(
 );
 
 export const FilterSchema: v.GenericSchema<Filter> = v.object({
-	field: fieldName,
+	field: v.pipe(v.string(), v.regex(FILTER_FIELD_PATTERN, 'Invalid filter field name.')),
 	value: v.pipe(v.string(), v.minLength(1)),
 	exclude: v.boolean()
 });

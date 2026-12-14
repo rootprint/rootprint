@@ -1,4 +1,4 @@
-import { isQueryableField } from 'api/query';
+import { FILTER_FIELD_PATTERN } from 'api/query';
 import type { FieldConfig } from '#lib/types.js';
 
 export const nameCollator = new Intl.Collator(undefined, { sensitivity: 'base' });
@@ -15,8 +15,7 @@ export function canFilter(
 	raw: unknown,
 	config: FieldConfig
 ): raw is string | number | boolean {
-	// A filter rides the URL as `field:value`, split at the first colon (decodeFilter).
-	if (path.includes(':') || !isQueryableField(path)) return false;
+	if (!FILTER_FIELD_PATTERN.test(path)) return false;
 	if (config.unfilterableFields.some((f) => path === f || path.startsWith(`${f}.`))) return false;
 	if (typeof raw === 'number' || typeof raw === 'boolean') return true;
 	return typeof raw === 'string' && raw !== '' && utf8.encode(raw).length <= MAX_TERM_BYTES;

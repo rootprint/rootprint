@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { FILTER_FIELD_PATTERN } from 'api/query';
 	import { page } from '$app/state';
 	import { get } from 'svelte/store';
 	import { createVirtualizer } from '@tanstack/svelte-virtual';
@@ -101,7 +102,8 @@
 		return `${id}|${store.query}|${serializeTimeRange(store.timeRange)}|${filtersKey}|${store.rerunRevision}`;
 	}
 
-	const knownFieldNames = $derived(new Set(store.fields.map((f) => f.name)));
+	const fields = $derived(store.fields.filter((f) => FILTER_FIELD_PATTERN.test(f.name)));
+	const knownFieldNames = $derived(new Set(fields.map((f) => f.name)));
 
 	const eligibleOpen = $derived([...openFields].filter((f) => knownFieldNames.has(f)).toSorted());
 
@@ -182,7 +184,6 @@
 
 	const isOtelIndex = $derived(store.fieldConfig?.isOtel ?? false);
 	const levels = $derived(store.levels);
-	const fields = $derived(store.fields);
 	const sample = $derived(store.fieldSample);
 
 	const filteredLevels = $derived(
@@ -353,7 +354,7 @@
 		{:else}
 			<!-- Non-virtualized content above the list; its height feeds the virtualizer's scrollMargin. -->
 			<div bind:this={headerEl}>
-				{#if (store.fieldConfig?.levelField ?? null) !== null}
+				{#if store.fieldConfig}
 					{#if store.histogramStatus === 'fresh'}
 						<section class="p-3">
 							<p class="section-label mb-2">Levels</p>
@@ -362,16 +363,16 @@
 							</div>
 						</section>
 					{:else if sortedLevels.length > 0}
-						{@const levelField = store.fieldConfig?.levelField ?? null}
-						{@const anyActiveForField =
-							levelField !== null &&
-							store.filters.some((f) => f.field === levelField && !f.exclude)}
+						{@const levelField = store.fieldConfig.levelField}
+						{@const filterable = FILTER_FIELD_PATTERN.test(levelField)}
+						{@const anyActiveForField = store.filters.some(
+							(f) => f.field === levelField && !f.exclude
+						)}
 						<section class="p-3">
 							<p class="section-label mb-2">Levels</p>
 							<ul class="space-y-0.5">
 								{#each sortedLevels as level (level.name)}
-									{@const isActive =
-										levelField !== null && store.hasFilter(levelField, level.name, false)}
+									{@const isActive = store.hasFilter(levelField, level.name)}
 									{@const showFull = !anyActiveForField || isActive}
 									<li>
 										<button
@@ -379,7 +380,7 @@
 											class="flex w-full cursor-pointer items-center gap-2 rounded px-1.5 py-0.5 text-left text-xs transition-colors disabled:cursor-not-allowed"
 											role="checkbox"
 											aria-checked={isActive}
-											disabled={levelField === null || level.name === UNKNOWN_LEVEL}
+											disabled={!filterable || level.name === UNKNOWN_LEVEL}
 											title={level.name === UNKNOWN_LEVEL
 												? 'Severity is missing or blank'
 												: undefined}
