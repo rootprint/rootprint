@@ -283,7 +283,7 @@ export const indexesRouter = new Hono<AuthedEnv>()
 			tag: 'Index management',
 			summary: 'Update index source',
 			ok: SourceDetailSchema,
-			errors: [400, 404]
+			errors: [400, 404, 409]
 		}),
 		requireUser,
 		requireAdmin,

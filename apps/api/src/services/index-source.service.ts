@@ -32,6 +32,12 @@ export async function deleteSource(
 	await withNotFound(() => qw.index(indexId).deleteSource(sourceId), 'Source not found');
 }
 
+// The editor can represent exactly one SQS notification. Never flatten a different configuration.
+function singleSqsNotification(params: Record<string, unknown>) {
+	const notifications = params.notifications as Record<string, unknown>[] | undefined;
+	return notifications?.length === 1 && notifications[0]?.type === 'sqs' ? notifications[0] : null;
+}
+
 function buildSourceParams(
 	input: UpdateSourceInput,
 	current?: Record<string, unknown>
@@ -44,11 +50,26 @@ function buildSourceParams(
 				...(input.region ? { region: input.region } : {}),
 				...(input.endpoint ? { endpoint: input.endpoint } : {})
 			};
-		case 'file':
+		case 'file': {
+			const notification = current && singleSqsNotification(current);
+			if (current && !notification) {
+				throw conflict(
+					'Rootprint can only edit file sources with a single SQS notification.',
+					'UNSUPPORTED_SOURCE_CONFIG'
+				);
+			}
 			return {
 				...current,
-				notifications: [{ type: 'sqs', queue_url: input.queueUrl, message_type: input.messageType }]
+				notifications: [
+					{
+						...notification,
+						type: 'sqs',
+						queue_url: input.queueUrl,
+						message_type: input.messageType
+					}
+				]
 			};
+		}
 		case 'kafka': {
 			const stored =
 				current?.client_params != null &&
@@ -157,10 +178,7 @@ export function projectSource(index: QuickwitIndexMetadata, sourceId: string): S
 	if (!source) throw notFound('Source not found');
 
 	const params = (source.params ?? {}) as Record<string, unknown>;
-	const notifications = (params.notifications as Array<Record<string, unknown>> | undefined) ?? [];
-	const firstNotification = notifications[0] ?? {};
-	const hasUnsupportedConfig =
-		notifications.length > 1 || notifications.some((n) => n.type !== 'sqs');
+	const notification = singleSqsNotification(params);
 
 	const clientParams =
 		params.client_params != null &&
@@ -178,16 +196,15 @@ export function projectSource(index: QuickwitIndexMetadata, sourceId: string): S
 		streamName: typeof params.stream_name === 'string' ? params.stream_name : null,
 		region: typeof params.region === 'string' ? params.region : null,
 		endpoint: typeof params.endpoint === 'string' ? params.endpoint : null,
-		queueUrl: typeof firstNotification.queue_url === 'string' ? firstNotification.queue_url : null,
-		messageType:
-			typeof firstNotification.message_type === 'string' ? firstNotification.message_type : null,
+		queueUrl: typeof notification?.queue_url === 'string' ? notification.queue_url : null,
+		messageType: typeof notification?.message_type === 'string' ? notification.message_type : null,
 		topic: typeof params.topic === 'string' ? params.topic : null,
 		clientLogLevel: typeof params.client_log_level === 'string' ? params.client_log_level : null,
 		clientParams,
 		enableBackfillMode:
 			typeof params.enable_backfill_mode === 'boolean' ? params.enable_backfill_mode : null,
 		vrlScript: source.vrlScript,
-		hasUnsupportedConfig
+		hasUnsupportedConfig: source.sourceType === 'file' && !notification
 	};
 }
 
@@ -209,6 +226,9 @@ export async function updateSource(
 	input: UpdateSourceInput
 ): Promise<SourceDetail> {
 	const current = await getRawSourceConfig(qw, indexId, sourceId);
+	if (current.source_type !== input.sourceType) {
+		throw conflict('Source type cannot be changed.', 'SOURCE_TYPE_MISMATCH');
+	}
 	await withNotFound(
 		() => qw.index(indexId).updateSource(sourceId, toSourceConfigRequest(sourceId, input, current)),
 		'Source not found'

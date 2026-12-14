@@ -8,7 +8,7 @@
 	import EditSourceForm from '#lib/components/settings/indexes/EditSourceForm.svelte';
 	import SourceSummary from '#lib/components/settings/indexes/SourceSummary.svelte';
 	import {
-		isEditableSourceType,
+		isEditableSource,
 		isManagedSource,
 		sourceTypeLabel
 	} from '#lib/components/settings/indexes/source-form.js';
@@ -18,7 +18,6 @@
 	let { data } = $props();
 	const indexId = $derived(data.indexId);
 	const source = $derived(data.source);
-	const editable = $derived(isEditableSourceType(source.sourceType));
 	const managed = $derived(isManagedSource(source));
 
 	let toggling = $state(false);
@@ -52,7 +51,9 @@
 
 <div class="settings-page flex flex-col gap-6">
 	<PageHeader
-		description={`Configure how this ${sourceTypeLabel(source.sourceType)} source ingests into ${indexId}.`}
+		description={isEditableSource(source)
+			? `Configure how this ${sourceTypeLabel(source.sourceType)} source ingests into ${indexId}.`
+			: `View the source configuration for ${indexId}.`}
 		actions={managed ? undefined : sourceActions}
 	>
 		{#snippet children()}
@@ -66,7 +67,7 @@
 	</PageHeader>
 
 	{#key source.sourceId}
-		{#if editable && !managed}
+		{#if isEditableSource(source)}
 			<EditSourceForm {indexId} {source} />
 		{:else}
 			<SourceSummary {source} />
