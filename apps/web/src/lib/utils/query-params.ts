@@ -1,4 +1,5 @@
 import type { ReadonlyURL, ReadonlyURLSearchParams } from '$app/state';
+import { FILTER_FIELD_PATTERN } from 'api/query';
 import type { Filter, ParsedQuery, SortDirection, TimeRange } from '#lib/types.js';
 import { isPreset, type Preset } from '#lib/utils/time-range.js';
 
@@ -57,7 +58,7 @@ function decodeFilter(raw: string): Filter | null {
 	if (colon <= 0) return null;
 	const field = s.slice(0, colon);
 	const value = s.slice(colon + 1);
-	if (field === '' || value === '') return null;
+	if (!FILTER_FIELD_PATTERN.test(field) || value === '') return null;
 	return { field, value, exclude };
 }
 
