@@ -1,5 +1,5 @@
 import { SOURCE_INPUT_FORMATS, FILE_MESSAGE_TYPES, KAFKA_LOG_LEVELS } from 'api/schemas';
-import type { CreateSourceInput, UpdateSourceInput } from 'api/schemas';
+import type { UpdateSourceInput } from 'api/schemas';
 import type { SourceDetail } from 'api/types';
 import { isPlainObject } from '#lib/utils/object.js';
 
@@ -74,10 +74,9 @@ export function emptySourceForm(): SourceFormState {
 // Parse the kafka client_params JSON textarea into an object for the API.
 // Empty/whitespace -> no params (undefined). Must be a plain JSON object,
 // never an array or scalar.
-export function parseClientParams(text: string): {
-	value?: Record<string, unknown>;
-	error?: string;
-} {
+function parseClientParams(
+	text: string
+): { value: Record<string, unknown> | undefined } | { error: string } {
 	const trimmed = text.trim();
 	if (trimmed === '') return { value: undefined };
 	let parsed: unknown;
@@ -125,12 +124,8 @@ function commonFields(form: SourceFormState) {
 	};
 }
 
-// A create input is an update input plus the (immutable) sourceId.
-export function formToCreateInput(form: SourceFormState): CreateSourceInput {
-	return { sourceId: form.sourceId.trim(), ...formToUpdateInput(form) };
-}
-
-export function formToUpdateInput(form: SourceFormState): UpdateSourceInput {
+// Creation also supplies the immutable sourceId.
+export function parseSourceForm(form: SourceFormState): UpdateSourceInput | { error: string } {
 	const common = commonFields(form);
 	switch (form.sourceType) {
 		case 'kinesis':
@@ -152,16 +147,17 @@ export function formToUpdateInput(form: SourceFormState): UpdateSourceInput {
 				queueUrl: form.queueUrl.trim(),
 				messageType: form.messageType
 			};
-		case 'kafka':
+		case 'kafka': {
+			const params = parseClientParams(form.clientParamsJson);
+			if ('error' in params) return params;
 			return {
 				...common,
 				sourceType: 'kafka',
 				topic: form.topic.trim(),
 				clientLogLevel: form.clientLogLevel === '' ? undefined : form.clientLogLevel,
-				// Callers pre-validate the JSON via parseClientParams and surface its
-				// error before reaching here, so invalid input never gets this far.
-				clientParams: parseClientParams(form.clientParamsJson).value,
+				clientParams: params.value,
 				enableBackfillMode: form.enableBackfillMode
 			};
+		}
 	}
 }

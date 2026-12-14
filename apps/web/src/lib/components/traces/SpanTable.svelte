@@ -8,14 +8,14 @@
 		fetchExploreSpans,
 		queryErrorOf,
 		type ExploreFilters,
-		type ExploreSpanRow,
-		type ExploreSpans
+		type ExploreSpanRow
 	} from '#lib/api/traces.js';
 	import { rowActivate } from '#lib/attachments/row-activate.js';
 	import CopyButton from '#lib/components/ui/CopyButton.svelte';
 	import EmptyPanel from '#lib/components/ui/EmptyPanel.svelte';
 	import PanelError from '#lib/components/ui/PanelError.svelte';
 	import SortButton from '#lib/components/ui/SortButton.svelte';
+	import { SpanPages } from '#lib/stores/span-pages.svelte.js';
 	import { formatDurationMicros } from '#lib/utils/format.js';
 	import { readLastIndex } from '#lib/utils/last-index.js';
 	import { serviceColor } from '#lib/utils/service-color.js';
@@ -32,86 +32,16 @@
 
 	let { filters, sort, onSort }: Props = $props();
 
-	let rows = $state.raw<ExploreSpanRow[]>([]);
-	let total = $state(0);
-	let offset = $state(0);
-	let loading = $state(true);
-	let loadingMore = $state(false);
-	let failure = $state<unknown>(null);
-
 	const logIndex = readLastIndex();
-	let inflight: AbortController | null = null;
-	const request = $derived({ ...filters, sort });
-	// Timestamp ties can repeat a span across offset pages, and keyed rows must stay unique.
-	let seenKeys = new Set<string>();
-
-	const atEnd = $derived(offset >= total || offset > MAX_EXPLORE_OFFSET);
-	const queryFailure = $derived(queryErrorOf(failure) !== null);
+	const pages = new SpanPages({
+		pageSize: EXPLORE_PAGE_SIZE,
+		maxOffset: MAX_EXPLORE_OFFSET,
+		fetchPage: (pagination) => fetchExploreSpans({ ...filters, sort, ...pagination })
+	});
+	const queryFailure = $derived(queryErrorOf(pages.failure) !== null);
 
 	function hrefFor(row: ExploreSpanRow): string {
 		return traceDetailHref(row.traceId, { index: logIndex, span: row.spanId, returnTo: page.url });
-	}
-
-	// Callers must skip aborted requests first. A page-0 response replaces the list in one
-	// assignment so a new filter's rows never mix with the previous filter's.
-	function applyPage(result: ExploreSpans, pageOffset: number) {
-		if (pageOffset === 0) seenKeys = new Set();
-		const fresh = result.rows.filter((row) => {
-			const key = row.traceId + row.spanId;
-			if (seenKeys.has(key)) return false;
-			seenKeys.add(key);
-			return true;
-		});
-		rows = pageOffset === 0 ? fresh : [...rows, ...fresh];
-		if (result.total !== null) total = result.total;
-		offset = pageOffset + EXPLORE_PAGE_SIZE;
-	}
-
-	async function fetchPage(pageOffset: number, filtersAndSort = request) {
-		failure = null;
-		inflight?.abort();
-		const controller = new AbortController();
-		inflight = controller;
-		try {
-			const result = await fetchExploreSpans({
-				...filtersAndSort,
-				limit: EXPLORE_PAGE_SIZE,
-				offset: pageOffset,
-				signal: controller.signal
-			});
-			if (controller.signal.aborted) return;
-			applyPage(result, pageOffset);
-		} catch (error) {
-			if (controller.signal.aborted) return;
-			failure = error;
-			// A failed page-0 request must not leave a later retry appending onto rows from a
-			// previous, unrelated filter: mark "no page of the current request has loaded yet".
-			if (pageOffset === 0) offset = 0;
-		} finally {
-			if (!controller.signal.aborted) {
-				loading = false;
-				loadingMore = false;
-			}
-		}
-	}
-
-	$effect(() => {
-		const current = request;
-		loading = true;
-		loadingMore = false;
-		failure = null;
-		void fetchPage(0, current);
-		return () => inflight?.abort();
-	});
-
-	/**
-	 * Doubles as the retry handler: at offset 0 no page of the current request has loaded yet, so
-	 * it reloads rather than appends.
-	 */
-	function loadPage() {
-		if (offset === 0) loading = true;
-		else loadingMore = true;
-		void fetchPage(offset);
 	}
 
 	function toggleSort(field: SortField) {
@@ -126,11 +56,11 @@
 </script>
 
 <section class="flex flex-col gap-2" aria-label="Traces">
-	{#if loading && rows.length === 0}
+	{#if pages.loading && pages.rows.length === 0}
 		<div class="skeleton h-64 w-full" role="status" aria-label="Loading spans"></div>
-	{:else if failure !== null && rows.length === 0 && !queryFailure}
-		<PanelError message="Couldn't load spans" error={failure} retry={loadPage} />
-	{:else if rows.length === 0}
+	{:else if pages.failure !== null && pages.rows.length === 0 && !queryFailure}
+		<PanelError message="Couldn't load spans" error={pages.failure} retry={pages.loadPage} />
+	{:else if pages.rows.length === 0}
 		<EmptyPanel title="No spans match these filters">
 			Try a wider time range or fewer filters.
 		</EmptyPanel>
@@ -138,7 +68,7 @@
 		<div
 			class={[
 				'border-line rounded-box overflow-x-auto border',
-				(loading || (failure !== null && offset === 0)) && 'opacity-60'
+				!pages.hasLoadedPage && 'opacity-60'
 			]}
 		>
 			<table class="table-xs table min-w-[760px] text-xs">
@@ -165,7 +95,7 @@
 					</tr>
 				</thead>
 				<tbody>
-					{#each rows as row (row.traceId + row.spanId)}
+					{#each pages.rows as row (row.traceId + row.spanId)}
 						<tr
 							class="border-line hover:bg-base-200/60 cursor-pointer border-b last:border-b-0"
 							{@attach rowActivate(() => () => void goto(hrefFor(row)))}
@@ -217,20 +147,20 @@
 				</tbody>
 			</table>
 		</div>
-		{#if failure !== null && !queryFailure}
+		{#if pages.failure !== null && !queryFailure}
 			<PanelError
-				message={offset === 0 ? "Couldn't load spans" : "Couldn't load more spans"}
-				error={failure}
-				retry={loadPage}
+				message={pages.hasLoadedPage ? "Couldn't load more spans" : "Couldn't load spans"}
+				error={pages.failure}
+				retry={pages.loadPage}
 			/>
-		{:else if !atEnd && !queryFailure}
+		{:else if !pages.atEnd && !queryFailure}
 			<button
 				type="button"
 				class="btn btn-ghost btn-sm self-center"
-				disabled={loading || loadingMore}
-				onclick={loadPage}
+				disabled={pages.loading}
+				onclick={pages.loadPage}
 			>
-				{loadingMore ? 'Loading…' : 'Load more'}
+				{pages.loading && pages.hasLoadedPage ? 'Loading…' : 'Load more'}
 			</button>
 		{/if}
 	{/if}

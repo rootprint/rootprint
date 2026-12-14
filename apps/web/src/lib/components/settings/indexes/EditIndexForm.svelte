@@ -1,11 +1,9 @@
 <script lang="ts">
-	import { tick } from 'svelte';
 	import { toast } from 'svelte-sonner';
-	import * as v from 'valibot';
 
 	import { goto, invalidate } from '$app/navigation';
 	import { DEP } from '#lib/api/deps.js';
-	import { issuesToPathErrors, toFormErrors } from '#lib/api/errors.js';
+	import { issuesToPathErrors } from '#lib/api/errors.js';
 	import { updateQuickwitConfig } from '#lib/api/indexes.js';
 	import SettingsRow from '#lib/components/ui/SettingsRow.svelte';
 	import TagInput from '#lib/components/ui/TagInput.svelte';
@@ -15,6 +13,7 @@
 		type UpdateQuickwitConfigInput
 	} from 'api/schemas';
 	import type { IndexDetail } from 'api/types';
+	import { FormSubmission } from './form-submission.svelte.js';
 	import DynamicMappingFields from './DynamicMappingFields.svelte';
 	import FieldMappingsEditor from './FieldMappingsEditor.svelte';
 	import {
@@ -45,17 +44,8 @@
 	);
 	let newFields = $state<FieldRow[]>([]);
 
-	let submitting = $state(false);
-	let fieldErrors = $state<Record<string, string>>({});
-	let formError = $state<string | null>(null);
-	let alertEl = $state<HTMLElement>();
-
-	// the submit button sits below the alert on long forms, so bring the alert into view
-	async function showFormError(message: string) {
-		formError = message;
-		await tick();
-		alertEl?.scrollIntoView({ block: 'nearest' });
-	}
+	const submission = new FormSubmission();
+	const { fieldErrors, formError, submitting } = $derived(submission);
 
 	function buildInput(): UpdateQuickwitConfigInput {
 		return {
@@ -83,29 +73,19 @@
 
 	async function onsubmit(e: SubmitEvent) {
 		e.preventDefault();
-		fieldErrors = {};
-		formError = null;
 
-		const parsed = v.safeParse(updateQuickwitConfigSchema, buildInput());
-		if (!parsed.success) {
-			fieldErrors = issuesToPathErrors(parsed.issues);
-			await showFormError('Please fix the highlighted fields.');
-			return;
-		}
-
-		submitting = true;
-		try {
-			await updateQuickwitConfig(detail.indexId, parsed.output);
-			toast.success('Index configuration updated');
-			await invalidate(DEP.index(detail.indexId));
-			await goto(`/settings/indexes/${encodeURIComponent(detail.indexId)}`);
-		} catch (err) {
-			const formErrors = toFormErrors(err, 'Failed to update index configuration');
-			fieldErrors = formErrors.fieldErrors;
-			await showFormError(formErrors.message);
-		} finally {
-			submitting = false;
-		}
+		await submission.submit({
+			schema: updateQuickwitConfigSchema,
+			input: buildInput(),
+			mapIssues: issuesToPathErrors,
+			fallback: 'Failed to update index configuration',
+			save: async (value) => {
+				await updateQuickwitConfig(detail.indexId, value);
+				toast.success('Index configuration updated');
+				await invalidate(DEP.index(detail.indexId));
+				await goto(`/settings/indexes/${encodeURIComponent(detail.indexId)}`);
+			}
+		});
 	}
 
 	const fieldNameValidate = (value: string) =>
@@ -117,7 +97,7 @@
 	class="border-line rounded-box bg-base-100 divide-line flex flex-col divide-y border"
 >
 	{#if formError}
-		<div bind:this={alertEl} role="alert" class="alert alert-error mx-4 mt-4 text-sm">
+		<div bind:this={submission.alertEl} role="alert" class="alert alert-error mx-4 mt-4 text-sm">
 			{formError}
 		</div>
 	{/if}
