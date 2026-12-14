@@ -4,6 +4,7 @@
 </script>
 
 <script lang="ts">
+	import { FILTER_FIELD_PATTERN } from 'api/query';
 	import { ChevronDown, ChevronRight, Minus, Pin, Plus } from 'lucide-svelte';
 	import type { LogField, LogFieldValueBucket } from '#lib/types.js';
 	import type { SearchStore } from '#lib/components/logs/search.svelte.js';
@@ -57,6 +58,7 @@
 			: resolvedValues
 	);
 
+	const filterable = $derived(FILTER_FIELD_PATTERN.test(field.name));
 	const fieldFilters = $derived(store.filters.filter((f) => f.field === field.name));
 
 	const includedSet = $derived(new Set(fieldFilters.filter((f) => !f.exclude).map((f) => f.value)));
@@ -203,6 +205,19 @@
 					</p>
 				{:else}
 					{#snippet valueRow(bucket: LogFieldValueBucket)}
+						{#if filterable}
+							{@render filterableValueRow(bucket)}
+						{:else}
+							<li class="flex items-center gap-2 px-1.5 py-0.5 font-mono text-xs">
+								<span class="min-w-0 flex-1 truncate" title={bucket.value}>{bucket.value}</span>
+								<span class="text-subtle font-sans tabular-nums"
+									>{bucket.count.toLocaleString()}</span
+								>
+							</li>
+						{/if}
+					{/snippet}
+
+					{#snippet filterableValueRow(bucket: LogFieldValueBucket)}
 						{@const isIncluded = includedSet.has(bucket.value)}
 						{@const isExcluded = excludedSet.has(bucket.value)}
 						{@const isGhost = ghostSet.has(bucket.value)}

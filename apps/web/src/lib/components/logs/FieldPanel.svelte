@@ -102,7 +102,7 @@
 		return `${id}|${store.query}|${serializeTimeRange(store.timeRange)}|${filtersKey}|${store.rerunRevision}`;
 	}
 
-	const fields = $derived(store.fields.filter((f) => FILTER_FIELD_PATTERN.test(f.name)));
+	const fields = $derived(store.fields);
 	const knownFieldNames = $derived(new Set(fields.map((f) => f.name)));
 
 	const eligibleOpen = $derived([...openFields].filter((f) => knownFieldNames.has(f)).toSorted());
