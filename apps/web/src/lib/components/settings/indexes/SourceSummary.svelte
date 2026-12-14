@@ -35,8 +35,8 @@
 				This is a built-in source managed by Quickwit. It can be viewed but not edited, disabled, or
 				deleted here.
 			{:else if source.hasUnsupportedConfig}
-				This configuration is read-only. Rootprint can only edit file sources with a single SQS
-				notification. Manage this source in Quickwit.
+				This configuration is read-only. Rootprint shows queue settings only for file sources with
+				exactly one SQS notification. View the full configuration in Quickwit.
 			{:else}
 				This {sourceTypeLabel(source.sourceType)} source isn't editable in Rootprint. It can be viewed
 				here.
