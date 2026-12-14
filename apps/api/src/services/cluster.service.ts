@@ -5,14 +5,14 @@ import type { Db } from '../lib/db.js';
 import type { ClusterOverview } from '../schemas/responses/admin.js';
 import { getLatestSnapshotsByIndex } from './index-stats.service.js';
 import { listIndexes } from './index.service.js';
-import { listIndexes as listQuickwitIndexes } from './quickwit-index.service.js';
+import { listIndexIds } from './quickwit-index.service.js';
 
 // Reads Quickwit live rather than index_stats_snapshot
 export async function getClusterDocumentStatus(
 	qw: QuickwitClient
 ): Promise<{ hasDocuments: boolean }> {
-	const indexes = (await listQuickwitIndexes(qw)).filter((i) => i.indexId !== config.traceIndexId);
-	const stats = await Promise.allSettled(indexes.map((i) => qw.describeIndex(i.indexId)));
+	const indexIds = (await listIndexIds(qw)).filter((id) => id !== config.traceIndexId);
+	const stats = await Promise.allSettled(indexIds.map((id) => qw.describeIndex(id)));
 	return {
 		hasDocuments: stats.some((s) => s.status === 'fulfilled' && s.value.num_published_docs > 0)
 	};
