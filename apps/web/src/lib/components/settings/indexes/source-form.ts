@@ -113,13 +113,9 @@ export function sourceDetailToForm(detail: SourceDetail): SourceFormState {
 }
 
 function commonFields(form: SourceFormState) {
-	const parsedPipelines = Number(form.numPipelines);
 	return {
 		inputFormat: form.inputFormat === '' ? undefined : form.inputFormat,
-		numPipelines:
-			form.numPipelines.trim() === '' || !Number.isInteger(parsedPipelines)
-				? undefined
-				: parsedPipelines,
+		numPipelines: form.numPipelines.trim() === '' ? undefined : Number(form.numPipelines),
 		vrlScript: form.vrlScript.trim() === '' ? undefined : form.vrlScript
 	};
 }
