@@ -7,7 +7,7 @@ import { indexStatsSnapshot } from '../db/schema.js';
 import { logger } from '../lib/logger.js';
 import { translateQuickwitError } from '../lib/quickwit/errors.js';
 import type { IndexDescribe, IndexStatsPoint } from '../schemas/responses/indexes.js';
-import { listIndexes } from './quickwit-index.service.js';
+import { listIndexIds } from './quickwit-index.service.js';
 import { pruneSearchAudit } from './search-audit.service.js';
 
 export type LatestIndexSnapshot = IndexStatsPoint & { indexId: string };
@@ -22,8 +22,8 @@ async function captureSnapshots(
 	qw: QuickwitClient,
 	now = new Date()
 ): Promise<{ captured: number; failed: number }> {
-	const indexes = await listIndexes(qw);
-	if (indexes.length === 0) {
+	const indexIds = await listIndexIds(qw);
+	if (indexIds.length === 0) {
 		return { captured: 0, failed: 0 };
 	}
 
@@ -32,10 +32,10 @@ async function captureSnapshots(
 
 	// Batches are intentionally serial to cap pressure on Quickwit.
 	/* oxlint-disable no-await-in-loop */
-	for (let offset = 0; offset < indexes.length; offset += INDEX_STATS_CONCURRENCY) {
-		const batch = indexes.slice(offset, offset + INDEX_STATS_CONCURRENCY);
+	for (let offset = 0; offset < indexIds.length; offset += INDEX_STATS_CONCURRENCY) {
+		const batch = indexIds.slice(offset, offset + INDEX_STATS_CONCURRENCY);
 		const results = await Promise.all(
-			batch.map(async ({ indexId }) => {
+			batch.map(async (indexId) => {
 				try {
 					return { indexId, stats: await qw.describeIndex(indexId), err: null };
 				} catch (err) {
