@@ -3,15 +3,20 @@ import type { UpdateSourceInput } from 'api/schemas';
 import type { SourceDetail } from 'api/types';
 import { isPlainObject } from '#lib/utils/object.js';
 
-type SourceType = 'kinesis' | 'file' | 'kafka';
+type SourceType = UpdateSourceInput['sourceType'];
 type InputFormat = (typeof SOURCE_INPUT_FORMATS)[number];
 type MessageType = (typeof FILE_MESSAGE_TYPES)[number];
 type KafkaLogLevel = (typeof KAFKA_LOG_LEVELS)[number];
 
-const EDITABLE_SOURCE_TYPES = ['kinesis', 'file', 'kafka'] as const;
+export type EditableSource = SourceDetail & { sourceType: SourceType };
 
-export function isEditableSourceType(type: string): type is SourceType {
-	return (EDITABLE_SOURCE_TYPES as readonly string[]).includes(type);
+export function isEditableSource(source: SourceDetail): source is EditableSource {
+	const { sourceType, hasUnsupportedConfig } = source;
+	return (
+		!hasUnsupportedConfig &&
+		!isManagedSource(source) &&
+		(sourceType === 'kinesis' || sourceType === 'file' || sourceType === 'kafka')
+	);
 }
 
 // Quickwit's S3+SQS ingestion is a `file` source; show it as "SQS" to users.
@@ -91,11 +96,10 @@ function parseClientParams(
 	return { value: parsed };
 }
 
-export function sourceDetailToForm(detail: SourceDetail): SourceFormState {
-	const sourceType = isEditableSourceType(detail.sourceType) ? detail.sourceType : 'kinesis';
+export function sourceDetailToForm(detail: EditableSource): SourceFormState {
 	return {
 		sourceId: detail.sourceId,
-		sourceType,
+		sourceType: detail.sourceType,
 		inputFormat: (detail.inputFormat as InputFormat | null) ?? '',
 		numPipelines: detail.numPipelines != null ? String(detail.numPipelines) : '',
 		vrlScript: detail.vrlScript ?? '',
@@ -113,13 +117,9 @@ export function sourceDetailToForm(detail: SourceDetail): SourceFormState {
 }
 
 function commonFields(form: SourceFormState) {
-	const parsedPipelines = Number(form.numPipelines);
 	return {
 		inputFormat: form.inputFormat === '' ? undefined : form.inputFormat,
-		numPipelines:
-			form.numPipelines.trim() === '' || !Number.isInteger(parsedPipelines)
-				? undefined
-				: parsedPipelines,
+		numPipelines: form.numPipelines.trim() === '' ? undefined : Number(form.numPipelines),
 		vrlScript: form.vrlScript.trim() === '' ? undefined : form.vrlScript
 	};
 }

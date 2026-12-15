@@ -10,7 +10,12 @@
 
 	type Row = { label: string; value: string };
 	const rows = $derived.by(() => {
-		const out: Row[] = [{ label: 'Source type', value: sourceTypeLabel(source.sourceType) }];
+		const out: Row[] = [
+			{
+				label: 'Source type',
+				value: source.hasUnsupportedConfig ? 'File' : sourceTypeLabel(source.sourceType)
+			}
+		];
 		if (source.streamName) out.push({ label: 'Stream name', value: source.streamName });
 		if (source.region) out.push({ label: 'Region', value: source.region });
 		if (source.endpoint) out.push({ label: 'Endpoint', value: source.endpoint });
@@ -29,6 +34,9 @@
 			{#if managed}
 				This is a built-in source managed by Quickwit. It can be viewed but not edited, disabled, or
 				deleted here.
+			{:else if source.hasUnsupportedConfig}
+				This configuration is read-only. Rootprint shows queue settings only for file sources with
+				exactly one SQS notification. View the full configuration in Quickwit.
 			{:else}
 				This {sourceTypeLabel(source.sourceType)} source isn't editable in Rootprint. It can be viewed
 				here.

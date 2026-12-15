@@ -2042,7 +2042,7 @@
 									"type": "boolean"
 								},
 								"field": {
-									"pattern": "^[@$_\\-a-zA-Z][@$_/.\\-a-zA-Z0-9]{0,254}$",
+									"pattern": "^(?!-)(?:[^\\s:\\\\]|[ \\t]){1,255}$",
 									"type": "string"
 								},
 								"value": {
@@ -2805,7 +2805,7 @@
 									"type": "boolean"
 								},
 								"field": {
-									"pattern": "^[@$_\\-a-zA-Z][@$_/.\\-a-zA-Z0-9]{0,254}$",
+									"pattern": "^(?!-)(?:[^\\s:\\\\]|[ \\t]){1,255}$",
 									"type": "string"
 								},
 								"value": {
@@ -12291,7 +12291,7 @@
 										"type": "boolean"
 									},
 									"field": {
-										"pattern": "^[@$_\\-a-zA-Z][@$_/.\\-a-zA-Z0-9]{0,254}$",
+										"pattern": "^(?!-)(?:[^\\s:\\\\]|[ \\t]){1,255}$",
 										"type": "string"
 									},
 									"value": {
@@ -14155,6 +14155,9 @@
 					"404": {
 						"$ref": "#/components/responses/NotFound"
 					},
+					"409": {
+						"$ref": "#/components/responses/Conflict"
+					},
 					"500": {
 						"$ref": "#/components/responses/InternalError"
 					},
@@ -14389,7 +14392,7 @@
 													"type": "boolean"
 												},
 												"field": {
-													"pattern": "^[@$_\\-a-zA-Z][@$_/.\\-a-zA-Z0-9]{0,254}$",
+													"pattern": "^(?!-)(?:[^\\s:\\\\]|[ \\t]){1,255}$",
 													"type": "string"
 												},
 												"value": {
@@ -14632,7 +14635,7 @@
 													"type": "boolean"
 												},
 												"field": {
-													"pattern": "^[@$_\\-a-zA-Z][@$_/.\\-a-zA-Z0-9]{0,254}$",
+													"pattern": "^(?!-)(?:[^\\s:\\\\]|[ \\t]){1,255}$",
 													"type": "string"
 												},
 												"value": {
@@ -15777,7 +15780,7 @@
 													"type": "boolean"
 												},
 												"field": {
-													"pattern": "^[@$_\\-a-zA-Z][@$_/.\\-a-zA-Z0-9]{0,254}$",
+													"pattern": "^(?!-)(?:[^\\s:\\\\]|[ \\t]){1,255}$",
 													"type": "string"
 												},
 												"value": {

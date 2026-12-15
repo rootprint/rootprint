@@ -28,7 +28,6 @@ import { foldRuns, groupConsecutiveHits, type LogListRow } from '#lib/components
 import { normalizeHit } from '#lib/components/logs/normalize-hit.js';
 import { readLastIndex, writeLastIndex, clearLastIndex } from '#lib/utils/last-index.js';
 import { resolveWindow } from '#lib/utils/time-range.js';
-import { UNKNOWN_LEVEL } from '#lib/constants/level-colors.js';
 import {
 	countFieldPaths,
 	displayNameFor,
@@ -374,43 +373,8 @@ export class SearchStore {
 		const levelField = this.fieldConfig?.levelField;
 		if (!levelField) return;
 
-		if (this.hasFilter(levelField, value, false)) {
-			this.removeFilter(levelField, value, false);
-			return;
-		}
-
-		// UNKNOWN is display-only, so it never counts toward "every level is selected".
-		const known = this.levels.map((l) => l.name).filter((n) => n !== UNKNOWN_LEVEL);
-		if (known.length >= 2 && this.#wouldSelectAllLevels(known, levelField, value)) {
-			this.#clearLevelFilters(levelField);
-			return;
-		}
-
-		this.addFilter(levelField, value, false);
-	}
-
-	#wouldSelectAllLevels(known: string[], levelField: string, newValue: string): boolean {
-		const positive = new Set<string>();
-		for (const f of this.filters) {
-			if (f.field !== levelField) continue;
-			if (f.exclude) return false;
-			positive.add(f.value);
-		}
-		if (positive.has(newValue)) return false;
-		for (const v of known) {
-			if (v !== newValue && !positive.has(v)) return false;
-		}
-		const allowed = new Set([...known, newValue]);
-		for (const v of positive) {
-			if (!allowed.has(v)) return false;
-		}
-		return true;
-	}
-
-	#clearLevelFilters(levelField: string): void {
-		const next = this.filters.filter((f) => !(f.field === levelField && !f.exclude));
-		if (next.length === this.filters.length) return;
-		this.navigateQuery({ filters: next });
+		if (this.hasFilter(levelField, value)) this.removeFilter(levelField, value);
+		else this.addFilter(levelField, value);
 	}
 
 	handleIndexChange(indexId: string): void {

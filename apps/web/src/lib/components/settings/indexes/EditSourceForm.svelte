@@ -1,17 +1,16 @@
 <script lang="ts">
-	import { Info, TriangleAlert } from 'lucide-svelte';
+	import { Info } from 'lucide-svelte';
 	import { toast } from 'svelte-sonner';
 
 	import { invalidate } from '$app/navigation';
 	import { DEP } from '#lib/api/deps.js';
 	import { updateSource } from '#lib/api/indexes.js';
 	import { updateSourceSchema } from 'api/schemas';
-	import type { SourceDetail } from 'api/types';
 	import { FormSubmission } from './form-submission.svelte.js';
 	import SourceFields from './SourceFields.svelte';
-	import { parseSourceForm, sourceDetailToForm } from './source-form';
+	import { parseSourceForm, sourceDetailToForm, type EditableSource } from './source-form';
 
-	let { indexId, source }: { indexId: string; source: SourceDetail } = $props();
+	let { indexId, source }: { indexId: string; source: EditableSource } = $props();
 
 	// Editable local copy seeded from the loaded source. The parent remounts this
 	// component via {#key source.sourceId} when navigating between sources, so we
@@ -50,15 +49,6 @@
 		</div>
 	{/if}
 
-	{#if source.hasUnsupportedConfig}
-		<div class="text-warning-ink flex items-start gap-2 px-4 py-3 text-xs">
-			<TriangleAlert class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-			<p>
-				This source has connection settings Rootprint can't display (for example, multiple
-				notifications). Saving here will replace them with the values shown below.
-			</p>
-		</div>
-	{/if}
 	<SourceFields bind:form {fieldErrors} mode="edit" />
 
 	<div class="flex items-center justify-between gap-3 px-4 py-3">

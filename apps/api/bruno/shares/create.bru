@@ -14,10 +14,12 @@ body:json {
   {
     "indexId": "{{indexId}}",
     "query": "severity_text:ERROR",
+    "filters": [{ "field": "attributes.user id", "value": "123", "exclude": false }],
     "startTime": 1715000000,
     "endTime": 1715100000,
     "hit": {
       "body": { "message": "sample log" },
+      "attributes": { "user id": "123" },
       "severity_text": "ERROR",
       "timestamp": "2026-05-14T12:00:00Z"
     }

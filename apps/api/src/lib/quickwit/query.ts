@@ -5,14 +5,9 @@ const ESCAPE_TRIGGER_RE = /[\s:()[\]{}!+\-~^"\\*?/&|<>=]/;
 
 // What Quickwit's grammar reads as syntax inside a field name; escaped, they match the literal key.
 const FIELD_SPECIAL_RE = /[\s:()[\]{}'"!+^*`\\]/g;
-// No escape makes these match: a leading `-` reads as negation, a key holding `\` parses but never
-// matches, and whitespace other than a space or tab is untested.
-const UNQUERYABLE_FIELD_RE = /^-|\\|[^\S \t]/;
-
-/** Whether a composed `field:value` clause can match that literal key. */
-export function isQueryableField(field: string): boolean {
-	return !UNQUERYABLE_FIELD_RE.test(field);
-}
+// Filters can target dynamic JSON keys. The URL reserves a leading minus and the first colon.
+// Quickwit cannot match a literal backslash. Only spaces and tabs are supported as whitespace.
+export const FILTER_FIELD_PATTERN = /^(?!-)(?:[^\s:\\]|[ \t]){1,255}$/;
 
 export function escapeFilterValue(value: string): string {
 	if (ESCAPE_TRIGGER_RE.test(value)) {

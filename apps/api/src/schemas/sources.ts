@@ -23,8 +23,13 @@ const sourceId = v.pipe(
 
 const inputFormat = v.optional(v.picklist(SOURCE_INPUT_FORMATS));
 
+const pipelineCountError = 'Number of pipelines must be a whole number of at least 1.';
 const numPipelines = v.optional(
-	v.pipe(v.number('Number of pipelines must be a number.'), v.integer(), v.minValue(1))
+	v.pipe(
+		v.number(pipelineCountError),
+		v.integer(pipelineCountError),
+		v.minValue(1, pipelineCountError)
+	)
 );
 
 const vrlScript = v.optional(
