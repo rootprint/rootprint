@@ -1,25 +1,7 @@
 import { client } from '#lib/api/client.js';
 import { readApiError } from '#lib/api/errors.js';
+import type { CreateViewInput, PatchViewInput } from 'api/schemas';
 import type { SavedView } from 'api/types';
-import type { Filter, SortDirection, TimeRange } from '#lib/types.js';
-
-export type ViewCreateInput = {
-	name: string;
-	query: string;
-	filters: Filter[];
-	sortDirection: SortDirection;
-	columns: string[] | null;
-	timeRange: TimeRange | null;
-};
-
-export type ViewPatch = {
-	name?: string;
-	query?: string;
-	filters?: Filter[];
-	sortDirection?: SortDirection;
-	columns?: string[] | null;
-	timeRange?: TimeRange | null;
-};
 
 export async function listViews(indexId: string): Promise<SavedView[]> {
 	const res = await client.api.indexes[':indexId'].views.$get({
@@ -29,7 +11,7 @@ export async function listViews(indexId: string): Promise<SavedView[]> {
 	return res.json();
 }
 
-export async function createView(indexId: string, input: ViewCreateInput): Promise<SavedView> {
+export async function createView(indexId: string, input: CreateViewInput): Promise<SavedView> {
 	const res = await client.api.indexes[':indexId'].views.$post({
 		param: { indexId },
 		json: input
@@ -41,7 +23,7 @@ export async function createView(indexId: string, input: ViewCreateInput): Promi
 export async function updateView(
 	indexId: string,
 	id: number,
-	patch: ViewPatch
+	patch: PatchViewInput
 ): Promise<SavedView> {
 	const res = await client.api.indexes[':indexId'].views[':viewId'].$patch({
 		param: { indexId, viewId: String(id) },
