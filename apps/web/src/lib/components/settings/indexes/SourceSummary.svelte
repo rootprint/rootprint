@@ -23,7 +23,7 @@
 	});
 </script>
 
-<div class="border-line rounded-box bg-base-100 divide-line flex flex-col divide-y border">
+<div class="border-line rounded-box divide-line flex flex-col divide-y border">
 	<div class="px-4 py-3">
 		<p class="text-muted text-xs">
 			{#if managed}

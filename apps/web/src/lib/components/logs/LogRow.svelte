@@ -13,24 +13,24 @@
 		columns,
 		gridTemplate,
 		messageField,
-		lineWrap = false,
+		lineWrap,
 		isAnchor = false,
 		foldGutter = false,
 		foldChild = false,
 		fold = null,
-		onActivate = () => {},
+		onActivate,
 		onToggleFold = () => {}
 	}: {
 		hit: LogHit;
 		columns: string[];
 		gridTemplate: string;
 		messageField?: string;
-		lineWrap?: boolean;
+		lineWrap: boolean;
 		isAnchor?: boolean;
 		foldGutter?: boolean;
 		foldChild?: boolean;
 		fold?: FoldSummaryRow | null;
-		onActivate?: () => void;
+		onActivate: () => void;
 		onToggleFold?: () => void;
 	} = $props();
 

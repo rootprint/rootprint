@@ -13,13 +13,13 @@
 		open: boolean;
 		userId: string;
 		userName: string;
-		onRemoved?: () => void | Promise<void>;
+		onRemoved: () => void | Promise<void>;
 	} = $props();
 
 	async function onConfirm() {
 		await removeUser(userId);
 		toast.success(`Removed ${userName}`);
-		await onRemoved?.();
+		await onRemoved();
 	}
 </script>
 

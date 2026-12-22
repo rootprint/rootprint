@@ -8,10 +8,7 @@ const apiKeys = client.api['api-keys'];
 const serviceAccountApiKeys = apiKeys['service-account'];
 
 export type ApiKeyView = InferResponseType<typeof apiKeys.$get, 200>[number];
-export type ServiceAccountKeyView = InferResponseType<
-	typeof serviceAccountApiKeys.$get,
-	200
->[number];
+type ServiceAccountKeyView = InferResponseType<typeof serviceAccountApiKeys.$get, 200>[number];
 
 export async function listApiKeys(): Promise<ApiKeyView[]> {
 	const res = await apiKeys.$get();

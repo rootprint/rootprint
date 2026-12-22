@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ChevronRight, Pencil, Plus, Search, Trash2 } from 'lucide-svelte';
+	import { Check, ChevronRight, Pencil, Plus, Search, Trash2 } from 'lucide-svelte';
 	import { toast } from 'svelte-sonner';
 
 	import { goto } from '$app/navigation';
@@ -98,7 +98,7 @@
 		<div class="flex flex-col gap-3">
 			<div class="flex flex-wrap items-center gap-4">
 				<SearchInput bind:value={fieldFilter} placeholder="Search fields…" label="Search fields" />
-				<span class="text-subtle text-xs tabular-nums">[{fieldsCountLabel}]</span>
+				<span class="text-subtle text-xs tabular-nums">{fieldsCountLabel}</span>
 			</div>
 
 			<ListCard
@@ -121,7 +121,7 @@
 						</span>
 						<span class="text-center">
 							{#if field.fast}
-								<span class="text-success">✓</span>
+								<Check class="text-success mx-auto size-3.5" role="img" aria-label="Yes" />
 							{:else}
 								<span class="text-subtle">—</span>
 							{/if}
@@ -138,7 +138,7 @@
 					placeholder="Search sources…"
 					label="Search sources"
 				/>
-				<span class="text-subtle text-xs tabular-nums">[{sourcesCountLabel}]</span>
+				<span class="text-subtle text-xs tabular-nums">{sourcesCountLabel}</span>
 				<a href="/settings/indexes/{detail.indexId}/sources/new" class="btn btn-primary btn-sm">
 					<Plus class="size-3.5" aria-hidden="true" />
 					Create source

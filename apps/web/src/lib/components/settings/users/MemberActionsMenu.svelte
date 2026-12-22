@@ -32,6 +32,9 @@
 
 	let pending = $state<'regenerate' | 'toggle-role' | null>(null);
 
+	const itemClass =
+		'hover:bg-base-200/60 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left';
+
 	const dd = $props.id();
 	let panelEl = $state<HTMLUListElement | null>(null);
 
@@ -77,11 +80,7 @@
 		{#if isPendingOrExpired}
 			{#if user.inviteUrl}
 				<li>
-					<CopyButton
-						text={user.inviteUrl}
-						icon={Link}
-						class="hover:bg-base-200 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left [&_svg]:size-3.5"
-					>
+					<CopyButton text={user.inviteUrl} icon={Link} class="{itemClass} [&_svg]:size-3.5">
 						<span>Copy invite link</span>
 					</CopyButton>
 				</li>
@@ -89,7 +88,7 @@
 			<li>
 				<button
 					type="button"
-					class="hover:bg-base-200 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left"
+					class={itemClass}
 					onclick={() => run('regenerate', onRegenerate)}
 					disabled={pending === 'regenerate'}
 				>
@@ -106,7 +105,7 @@
 		<li>
 			<button
 				type="button"
-				class="hover:bg-base-200 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left"
+				class={itemClass}
 				onclick={() => run('toggle-role', onToggleRole)}
 				disabled={pending === 'toggle-role'}
 			>
@@ -125,7 +124,7 @@
 			<li>
 				<button
 					type="button"
-					class="hover:bg-base-200 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left"
+					class={itemClass}
 					onclick={() => {
 						close();
 						onResetPassword(user);
@@ -142,7 +141,7 @@
 		<li>
 			<button
 				type="button"
-				class="text-error hover:bg-base-200 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left"
+				class="{itemClass} text-error"
 				onclick={() => {
 					close();
 					onRemove(user);

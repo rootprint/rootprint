@@ -2,10 +2,12 @@
 	import { untrack } from 'svelte';
 	import type uPlotLib from 'uplot';
 
+	import { timeValueAxes } from '#lib/components/ui/uplot/axes.js';
+	import TooltipRow from '#lib/components/ui/uplot/TooltipRow.svelte';
 	import UplotChart from '#lib/components/ui/uplot/UplotChart.svelte';
 	import UplotLegend from '#lib/components/ui/uplot/UplotLegend.svelte';
-	import { baseContentAt, cssVarColor } from '#lib/utils/chart-colors.js';
-	import { formatTickDate, formatTooltipDate } from '#lib/utils/time.js';
+	import { cssVarColor } from '#lib/utils/chart-colors.js';
+	import { formatTooltipDate } from '#lib/utils/time.js';
 
 	export type ChartSeries = {
 		key: string;
@@ -24,7 +26,7 @@
 		xRange: [number, number];
 		series: ChartSeries[];
 		formatValue: (value: number) => string;
-		height?: number;
+		height: number;
 		curve?: 'linear' | 'spline';
 		/** Draws every series as bars centred on each bucket start instead of lines. */
 		bars?: boolean;
@@ -46,7 +48,7 @@
 		xRange,
 		series,
 		formatValue,
-		height = 200,
+		height,
 		curve = 'linear',
 		bars = false,
 		showLegend = true,
@@ -81,10 +83,7 @@
 			: curve === 'spline'
 				? UPlot.paths.spline?.()
 				: UPlot.paths.linear?.();
-		const axisStroke = baseContentAt(0.65);
-		const gridStroke = baseContentAt(0.1);
 		const [r0, r1] = xRange;
-		const spanMs = (r1 - r0) * 1000;
 		const brush = onBrush;
 		// toggling a series goes through `setSeries`, so it must not rebuild the chart
 		const vis = untrack(() => [...visible]);
@@ -136,33 +135,17 @@
 				x: { time: true, range: () => [r0, r1] },
 				y: { range: (_u, _min, max) => [0, max || 1] }
 			},
-			axes: [
-				{
-					stroke: axisStroke,
-					grid: { show: false },
-					ticks: { show: false },
-					gap: 4,
-					size: 28,
-					space: 80,
-					values: (_u, splits, _axis, _space, incr) =>
-						splits.map((s) => formatTickDate(s * 1000, spanMs, incr * 1000))
+			axes: timeValueAxes((r1 - r0) * 1000, {
+				gap: 6,
+				// Fits the widest label instead of reserving a fixed gutter.
+				size: (u, values, axisIdx) => {
+					// Resolved at runtime to [css, px] despite the `string` typing.
+					u.ctx.font = (u.axes[axisIdx].font as unknown as [string])[0];
+					const widest = Math.max(0, ...(values ?? []).map((v) => u.ctx.measureText(v).width));
+					return Math.ceil(widest / UPlot.pxRatio) + 8;
 				},
-				{
-					side: 1,
-					stroke: axisStroke,
-					grid: { show: true, stroke: gridStroke, width: 0.8 },
-					ticks: { show: false },
-					gap: 6,
-					// Fits the widest label instead of reserving a fixed gutter.
-					size: (u, values, axisIdx) => {
-						// Resolved at runtime to [css, px] despite the `string` typing.
-						u.ctx.font = (u.axes[axisIdx].font as unknown as [string])[0];
-						const widest = Math.max(0, ...(values ?? []).map((v) => u.ctx.measureText(v).width));
-						return Math.ceil(widest / UPlot.pxRatio) + 8;
-					},
-					values: (_u, splits) => splits.map((v) => formatValue(v))
-				}
-			]
+				format: formatValue
+			})
 		};
 	}
 </script>
@@ -199,18 +182,9 @@
 						{#each series as s, i (s.key)}
 							{#if visible[i]}
 								{@const value = s.values[idx]}
-								<div class="flex items-center gap-2 leading-none">
-									<div
-										class="h-2.5 w-2.5 shrink-0 rounded-[2px]"
-										style="background-color: {colors[i]};"
-									></div>
-									<div class="flex flex-1 items-center justify-between gap-4">
-										<span class="text-muted">{s.label}</span>
-										<span class="text-base-content font-mono font-medium tabular-nums">
-											{value === null ? '—' : formatValue(value)}
-										</span>
-									</div>
-								</div>
+								<TooltipRow color={colors[i]} value={value === null ? '—' : formatValue(value)}>
+									<span class="text-muted">{s.label}</span>
+								</TooltipRow>
 							{/if}
 						{/each}
 					</div>

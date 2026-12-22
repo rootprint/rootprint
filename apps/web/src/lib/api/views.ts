@@ -3,7 +3,7 @@ import { readApiError } from '#lib/api/errors.js';
 import type { SavedView } from 'api/types';
 import type { Filter, SortDirection, TimeRange } from '#lib/types.js';
 
-export type ViewCreateInput = {
+type ViewCreateInput = {
 	name: string;
 	query: string;
 	filters: Filter[];
@@ -12,7 +12,7 @@ export type ViewCreateInput = {
 	timeRange: TimeRange | null;
 };
 
-export type ViewPatch = {
+type ViewPatch = {
 	name?: string;
 	query?: string;
 	filters?: Filter[];

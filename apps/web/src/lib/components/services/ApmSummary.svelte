@@ -33,10 +33,7 @@
 <section class="border-line rounded-box grid grid-cols-5 border" aria-label="Performance summary">
 	<div class="px-4 py-2.5">
 		<p class="section-label">Error spans</p>
-		<p
-			class:text-warning-ink={summary.errorSpans > 0}
-			class="mt-0.5 text-xl tracking-tight tabular-nums"
-		>
+		<p class:text-warning-ink={summary.errorSpans > 0} class="mt-0.5 text-xl tabular-nums">
 			{formatCount(summary.errorSpans)}
 		</p>
 	</div>
@@ -44,17 +41,17 @@
 	<div class="border-line col-span-4 grid grid-cols-4">
 		<div class="border-line border-l px-4 py-2.5">
 			<p class="section-label">Requests</p>
-			<p class="mt-0.5 text-xl tracking-tight tabular-nums">{formatCount(summary.requests)}</p>
+			<p class="mt-0.5 text-xl tabular-nums">{formatCount(summary.requests)}</p>
 		</div>
 		<div class="border-line border-l px-4 py-2.5">
 			<p class="section-label">Throughput</p>
-			<p class="mt-0.5 text-xl tracking-tight tabular-nums">
+			<p class="mt-0.5 text-xl tabular-nums">
 				{formatRate(requestRate)}<span class="text-muted ml-0.5 text-xs">/min</span>
 			</p>
 		</div>
 		<div class="border-line border-l px-4 py-2.5">
 			<p class="section-label">Error rate</p>
-			<p class:text-error={summary.errors > 0} class="mt-0.5 text-xl tracking-tight tabular-nums">
+			<p class:text-error={summary.errors > 0} class="mt-0.5 text-xl tabular-nums">
 				{formatPercent(errorRate)}
 			</p>
 		</div>
@@ -63,7 +60,7 @@
 				{service === null ? 'Slowest p95' : 'p95 latency'}
 			</p>
 			<div class="flex min-w-0 items-baseline gap-2">
-				<p class="mt-0.5 shrink-0 text-xl tracking-tight tabular-nums">
+				<p class="mt-0.5 shrink-0 text-xl tabular-nums">
 					{formatDurationMs(latency)}
 				</p>
 				<p

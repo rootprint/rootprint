@@ -12,8 +12,8 @@
 	let {
 		hit,
 		activeTab,
-		hasTraceback = false,
-		hasTrace = false,
+		hasTraceback,
+		hasTrace,
 		meta,
 		onTabChange,
 		onShare,
@@ -22,8 +22,8 @@
 	}: {
 		hit: LogHit;
 		activeTab: DrawerTab;
-		hasTraceback?: boolean;
-		hasTrace?: boolean;
+		hasTraceback: boolean;
+		hasTrace: boolean;
 		meta?: Snippet;
 		onTabChange: (tab: DrawerTab) => void;
 		onShare: () => Promise<string | undefined>;

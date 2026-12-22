@@ -129,7 +129,7 @@
 				GitHub
 				{#if stars !== null}
 					<span class="text-subtle ml-auto flex items-center gap-1 text-xs tabular-nums">
-						<Star class="size-3 fill-current text-yellow-500" aria-hidden="true" />
+						<Star class="size-3 fill-current" aria-hidden="true" />
 						{formatCount(stars)}<span class="sr-only">{' stars'}</span>
 					</span>
 				{/if}

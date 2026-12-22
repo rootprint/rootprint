@@ -10,7 +10,7 @@
 		xRange: [number, number];
 		syncKey: string;
 		onBrush: (startTs: number, endTs: number) => void;
-		height?: number;
+		height: number;
 	};
 
 	let { buckets, summary, xRange, syncKey, onBrush, height }: Props = $props();

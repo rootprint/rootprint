@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Sparkles, X } from 'lucide-svelte';
+	import { Megaphone, X } from 'lucide-svelte';
 	import { whatsNew, version, highlights, openWhatsNew, dismissWhatsNew } from './whats-new.svelte';
 
 	let { collapsed }: { collapsed: boolean } = $props();
@@ -14,7 +14,7 @@
 			data-tip="What's new"
 			class="text-muted hover:text-base-content hover:bg-base-200/60 tooltip tooltip-right relative mx-2 mb-3 flex h-10 w-10 shrink-0 items-center justify-center rounded transition-colors"
 		>
-			<Sparkles class="size-4" aria-hidden="true" />
+			<Megaphone class="size-4" aria-hidden="true" />
 			<span class="bg-primary absolute top-2 right-2 size-1.5 rounded-full" aria-hidden="true"
 			></span>
 		</button>
@@ -26,7 +26,7 @@
 				class="hover:bg-base-200/60 rounded-box w-full p-3 pr-9 text-left transition-colors"
 			>
 				<span class="flex items-center gap-2 text-sm font-medium">
-					<Sparkles class="size-4 shrink-0" aria-hidden="true" />
+					<Megaphone class="size-4 shrink-0" aria-hidden="true" />
 					What's new in {version}
 				</span>
 				<span class="text-muted mt-0.5 block text-xs">See the release highlights</span>

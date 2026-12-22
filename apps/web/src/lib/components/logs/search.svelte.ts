@@ -55,7 +55,7 @@ interface Hits extends SearchResult {
 const PREF_SAVE_DEBOUNCE_MS = 300;
 const DEFAULT_PREFS: Preferences = { displayFields: null, lineWrap: false, displayMode: 'table' };
 
-export interface SearchStoreOptions {
+interface SearchStoreOptions {
 	/** Reactive accessor for the URL-derived query. Read inside $effect to subscribe. */
 	parsedQuery: () => ParsedQuery;
 	indexes: () => IndexOption[];

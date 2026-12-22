@@ -11,19 +11,19 @@
 	let {
 		hit,
 		columns,
-		lineWrap = false,
-		foldChild = false,
-		fold = null,
-		onActivate = () => {},
-		onToggleFold = () => {}
+		lineWrap,
+		foldChild,
+		fold,
+		onActivate,
+		onToggleFold
 	}: {
 		hit: LogHit;
 		columns: string[];
-		lineWrap?: boolean;
-		foldChild?: boolean;
-		fold?: FoldSummaryRow | null;
-		onActivate?: () => void;
-		onToggleFold?: () => void;
+		lineWrap: boolean;
+		foldChild: boolean;
+		fold: FoldSummaryRow | null;
+		onActivate: () => void;
+		onToggleFold: () => void;
 	} = $props();
 
 	const parts = $derived(

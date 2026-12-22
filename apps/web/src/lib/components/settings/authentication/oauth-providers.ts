@@ -23,7 +23,7 @@ import { issuesToFieldErrors } from '#lib/api/errors.js';
 import type { ExternalProviderId } from 'api/types';
 
 /** `issuerUrl` is empty for providers without an issuer row; their schemas strip it. */
-export type CredentialInput = { issuerUrl: string; clientId: string; clientSecret: string };
+type CredentialInput = { issuerUrl: string; clientId: string; clientSecret: string };
 
 export type OAuthProviderDescriptor = {
 	id: ExternalProviderId;

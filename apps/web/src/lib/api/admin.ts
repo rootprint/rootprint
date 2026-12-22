@@ -2,8 +2,8 @@ import type { InferResponseType } from 'hono/client';
 import { client } from '#lib/api/client.js';
 import { readApiError } from '#lib/api/errors.js';
 
-export type ClusterOverview = InferResponseType<typeof client.api.admin.cluster.$get, 200>;
-export type ClusterDocumentStatus = InferResponseType<
+type ClusterOverview = InferResponseType<typeof client.api.admin.cluster.$get, 200>;
+type ClusterDocumentStatus = InferResponseType<
 	(typeof client.api.admin.cluster)['document-status']['$get'],
 	200
 >;

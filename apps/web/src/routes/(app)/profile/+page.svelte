@@ -19,7 +19,7 @@
 		<PageHeader title="Profile" description="Your account details." />
 
 		<div class="mt-8 flex flex-col gap-4">
-			<div class="border-line rounded-box bg-base-100 border p-6">
+			<div class="border-line rounded-box border p-6">
 				<UserIdentity
 					id={sessionUser.id}
 					name={sessionUser.name}

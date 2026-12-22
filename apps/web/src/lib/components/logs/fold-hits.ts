@@ -13,7 +13,7 @@ export type FoldSummaryRow = {
 export type LogListRow = { kind: 'hit'; hit: LogHit; foldChild?: boolean } | FoldSummaryRow;
 
 // Level is always visible via the color bar, so it counts even when it isn't a column.
-export function foldKey(
+function foldKey(
 	hit: LogHit,
 	columns: readonly string[],
 	timestampField: string | undefined

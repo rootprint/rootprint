@@ -1,6 +1,6 @@
 import type { IntegrationOrigin } from './types';
 
-export type OriginMeta = {
+type OriginMeta = {
 	id: IntegrationOrigin;
 	label: string;
 };

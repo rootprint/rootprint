@@ -9,7 +9,7 @@
 	let {
 		activeFields,
 		allFields,
-		pinnedStart = [],
+		pinnedStart,
 		messageField,
 		lineWrap,
 		displayMode,
@@ -19,7 +19,7 @@
 	}: {
 		activeFields: string[];
 		allFields: LogField[];
-		pinnedStart?: string[];
+		pinnedStart: string[];
 		messageField?: string;
 		lineWrap: boolean;
 		displayMode: DisplayMode;

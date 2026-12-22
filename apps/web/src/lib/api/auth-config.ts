@@ -9,10 +9,7 @@ import type {
 	PasswordSignInInput
 } from 'api/schemas';
 
-export type GoogleAuthSettingsView = InferResponseType<
-	typeof client.api.settings.auth.google.$get,
-	200
->;
+type GoogleAuthSettingsView = InferResponseType<typeof client.api.settings.auth.google.$get, 200>;
 
 export async function getGoogleAuth(): Promise<GoogleAuthSettingsView> {
 	const res = await client.api.settings.auth.google.$get();
@@ -35,10 +32,7 @@ export async function removeGoogleCredentials(): Promise<void> {
 	if (!res.ok) throw await readApiError(res, 'Failed to remove Google credentials');
 }
 
-export type GitHubAuthSettingsView = InferResponseType<
-	typeof client.api.settings.auth.github.$get,
-	200
->;
+type GitHubAuthSettingsView = InferResponseType<typeof client.api.settings.auth.github.$get, 200>;
 
 export async function getGitHubAuth(): Promise<GitHubAuthSettingsView> {
 	const res = await client.api.settings.auth.github.$get();
@@ -61,10 +55,7 @@ export async function removeGitHubCredentials(): Promise<void> {
 	if (!res.ok) throw await readApiError(res, 'Failed to remove GitHub credentials');
 }
 
-export type OidcAuthSettingsView = InferResponseType<
-	typeof client.api.settings.auth.oidc.$get,
-	200
->;
+type OidcAuthSettingsView = InferResponseType<typeof client.api.settings.auth.oidc.$get, 200>;
 
 export async function getOidcAuth(): Promise<OidcAuthSettingsView> {
 	const res = await client.api.settings.auth.oidc.$get();

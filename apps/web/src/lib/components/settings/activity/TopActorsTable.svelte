@@ -41,7 +41,7 @@
 					: `/settings/activity/api-keys/${r.id}?window=${window}`}
 			<a
 				{href}
-				class="hover:bg-base-200/40 col-span-full grid grid-cols-subgrid items-center px-4 py-3.5 text-sm"
+				class="hover:bg-base-200/60 col-span-full grid grid-cols-subgrid items-center px-4 py-3 text-sm"
 			>
 				<span class="min-w-0">
 					{#if r.kind === 'user'}

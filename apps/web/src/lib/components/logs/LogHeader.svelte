@@ -7,18 +7,18 @@
 		columns,
 		gridTemplate,
 		sortDirection,
-		lineWrap = false,
-		foldGutter = false,
-		onToggleSort = () => {},
+		lineWrap,
+		foldGutter,
+		onToggleSort,
 		el = $bindable(null)
 	}: {
 		fieldConfig: FieldConfig | null;
 		columns: string[];
 		gridTemplate: string;
 		sortDirection: SortDirection;
-		lineWrap?: boolean;
-		foldGutter?: boolean;
-		onToggleSort?: () => void;
+		lineWrap: boolean;
+		foldGutter: boolean;
+		onToggleSort: () => void;
 		el?: HTMLElement | null;
 	} = $props();
 

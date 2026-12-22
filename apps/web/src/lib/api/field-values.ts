@@ -4,7 +4,7 @@ import type { Filter, LogFieldValueBucket, TimeRange } from '#lib/types.js';
 import { resolveWindow } from '#lib/utils/time-range.js';
 import { FIELD_VALUES_MAX } from 'api/constants';
 
-export type FetchFieldValuesBulkInput = {
+type FetchFieldValuesBulkInput = {
 	indexId: string;
 	fields: string[];
 	query: string;

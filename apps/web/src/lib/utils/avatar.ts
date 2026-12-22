@@ -13,6 +13,6 @@ export function avatarColor(seed: string): string {
 	// Iterate by code point (non-BMP safety); `| 0` is the int32 wraparound DJB2 needs, not float truncation.
 	for (const ch of seed) h = ((h << 5) + h + (ch.codePointAt(0) ?? 0)) | 0;
 	const hue = Math.abs(h) % 360;
-	const hue2 = (hue + 40) % 360;
-	return `linear-gradient(135deg, hsl(${hue}, 65%, 55%), hsl(${hue2}, 70%, 45%))`;
+	// Fixed lightness and chroma keep white initials above 4.5:1 at every hue.
+	return `oklch(0.5 0.09 ${hue})`;
 }

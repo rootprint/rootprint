@@ -15,7 +15,7 @@
 	let {
 		model,
 		matchedSpanIds = null,
-		selectedSpanId = null,
+		selectedSpanId,
 		onSelectSpan,
 		spanLogs,
 		minimap = false,
@@ -23,11 +23,11 @@
 	}: {
 		model: TraceModel;
 		matchedSpanIds?: ReadonlySet<string> | null;
-		selectedSpanId?: string | null;
+		selectedSpanId: string | null;
 		onSelectSpan: (spanId: string) => void;
 		spanLogs?: (span: SpanNode) => { href: string; count: number | null } | null;
 		minimap?: boolean;
-		onReload?: () => void;
+		onReload: () => void;
 	} = $props();
 
 	const TREE_LEFT_PX = 18;
@@ -258,12 +258,10 @@
 				No spans found for this trace. They may not have been ingested, or they may fall outside the
 				trace index's retention window.
 			</p>
-			{#if onReload}
-				<button type="button" class="btn btn-sm btn-ghost gap-1.5" onclick={onReload}>
-					<RotateCw class="size-3.5" aria-hidden="true" />
-					Reload
-				</button>
-			{/if}
+			<button type="button" class="btn btn-sm btn-ghost gap-1.5" onclick={onReload}>
+				<RotateCw class="size-3.5" aria-hidden="true" />
+				Reload
+			</button>
 		</div>
 	{:else}
 		{#if minimap}

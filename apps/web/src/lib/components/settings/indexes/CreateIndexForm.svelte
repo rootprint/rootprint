@@ -55,10 +55,7 @@
 	}
 </script>
 
-<form
-	{onsubmit}
-	class="border-line rounded-box bg-base-100 divide-line flex flex-col divide-y border"
->
+<form {onsubmit} class="border-line rounded-box divide-line flex flex-col divide-y border">
 	{#if formError}
 		<div bind:this={submission.alertEl} role="alert" class="alert alert-error mx-4 mt-4 text-sm">
 			{formError}

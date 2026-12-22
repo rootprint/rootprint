@@ -20,10 +20,10 @@
 		values,
 		loading,
 		error,
-		indented = false,
-		label = field.displayName,
-		sampleCount = 0,
-		sampleTotal = 0,
+		indented,
+		label,
+		sampleCount,
+		sampleTotal,
 		pinned,
 		onPin,
 		valueSearch = $bindable(''),
@@ -36,11 +36,11 @@
 		values: LogFieldValueBucket[] | null;
 		loading: boolean;
 		error: string | null;
-		indented?: boolean;
-		label?: string;
+		indented: boolean;
+		label: string;
 		/** Sampled hits carrying this field, and the size of that sample. */
-		sampleCount?: number;
-		sampleTotal?: number;
+		sampleCount: number;
+		sampleTotal: number;
 		pinned: boolean;
 		onPin: () => void;
 		valueSearch?: string;
