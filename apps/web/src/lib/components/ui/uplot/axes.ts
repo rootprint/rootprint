@@ -6,11 +6,8 @@ import { formatTickDate } from '#lib/utils/time.js';
 type ValueAxis = Pick<uPlotLib.Axis, 'size' | 'gap'> & { format: (value: number) => string };
 
 /** Time axis along the bottom, value axis with grid lines on the right. */
-export function timeValueAxes(
-	stroke: string,
-	spanMs: number,
-	{ format, ...layout }: ValueAxis
-): uPlotLib.Axis[] {
+export function timeValueAxes(spanMs: number, { format, ...layout }: ValueAxis): uPlotLib.Axis[] {
+	const stroke = baseContentAt(0.65);
 	return [
 		{
 			stroke,

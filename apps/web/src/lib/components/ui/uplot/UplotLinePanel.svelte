@@ -6,7 +6,7 @@
 	import TooltipRow from '#lib/components/ui/uplot/TooltipRow.svelte';
 	import UplotChart from '#lib/components/ui/uplot/UplotChart.svelte';
 	import UplotLegend from '#lib/components/ui/uplot/UplotLegend.svelte';
-	import { baseContentAt, cssVarColor } from '#lib/utils/chart-colors.js';
+	import { cssVarColor } from '#lib/utils/chart-colors.js';
 	import { formatTooltipDate } from '#lib/utils/time.js';
 
 	export type ChartSeries = {
@@ -135,7 +135,7 @@
 				x: { time: true, range: () => [r0, r1] },
 				y: { range: (_u, _min, max) => [0, max || 1] }
 			},
-			axes: timeValueAxes(baseContentAt(0.65), (r1 - r0) * 1000, {
+			axes: timeValueAxes((r1 - r0) * 1000, {
 				gap: 6,
 				// Fits the widest label instead of reserving a fixed gutter.
 				size: (u, values, axisIdx) => {
@@ -144,7 +144,7 @@
 					const widest = Math.max(0, ...(values ?? []).map((v) => u.ctx.measureText(v).width));
 					return Math.ceil(widest / UPlot.pxRatio) + 8;
 				},
-				format: (v) => formatValue(v)
+				format: formatValue
 			})
 		};
 	}

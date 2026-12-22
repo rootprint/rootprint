@@ -6,7 +6,7 @@
 	import { timeValueAxes } from '#lib/components/ui/uplot/axes.js';
 	import TooltipRow from '#lib/components/ui/uplot/TooltipRow.svelte';
 	import UplotChart from '#lib/components/ui/uplot/UplotChart.svelte';
-	import { baseContentAt, cssVarColor } from '#lib/utils/chart-colors.js';
+	import { cssVarColor } from '#lib/utils/chart-colors.js';
 	import { formatCount } from '#lib/utils/format.js';
 	import { formatTooltipDate } from '#lib/utils/time.js';
 	import { windowToSpanMs, type Window } from '#lib/utils/time-range.js';
@@ -66,7 +66,7 @@
 				x: { time: true, range: (_u, min, max) => [min - halfBucket, max + halfBucket] },
 				y: { range: (_u, _min, max) => [0, max || 1] }
 			},
-			axes: timeValueAxes(baseContentAt(0.45), dataSpanMs, { size: 52, format: formatCount })
+			axes: timeValueAxes(dataSpanMs, { size: 52, format: formatCount })
 		};
 	}
 </script>

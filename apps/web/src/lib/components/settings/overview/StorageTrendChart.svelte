@@ -7,7 +7,6 @@
 	import TooltipRow from '#lib/components/ui/uplot/TooltipRow.svelte';
 	import UplotChart from '#lib/components/ui/uplot/UplotChart.svelte';
 	import UplotLegend from '#lib/components/ui/uplot/UplotLegend.svelte';
-	import { baseContentAt } from '#lib/utils/chart-colors.js';
 	import { formatBytes } from '#lib/utils/format.js';
 	import { formatTooltipDate } from '#lib/utils/time.js';
 	import type { Window } from '#lib/utils/time-range.js';
@@ -137,7 +136,7 @@
 				x: { time: true },
 				y: { range: (_u, _min, max) => [0, max || 1] }
 			},
-			axes: timeValueAxes(baseContentAt(0.45), dataSpanMs, { size: 56, format: formatBytes })
+			axes: timeValueAxes(dataSpanMs, { size: 56, format: formatBytes })
 		};
 	}
 </script>
