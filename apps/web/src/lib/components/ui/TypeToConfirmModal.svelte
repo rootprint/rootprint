@@ -8,14 +8,14 @@
 		open = $bindable(false),
 		title,
 		confirmValue,
-		errorFallback = 'Something went wrong',
+		errorFallback,
 		onConfirm,
 		message
 	}: {
 		open: boolean;
 		title: string;
 		confirmValue: string;
-		errorFallback?: string;
+		errorFallback: string;
 		onConfirm: () => void | Promise<void>;
 		message: Snippet;
 	} = $props();

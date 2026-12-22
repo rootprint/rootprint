@@ -45,7 +45,7 @@
 
 {#if data.tokenStatus === 'valid'}
 	{#if data.providers.password.enabled}
-		<AuthHeader label="Set your password" title="Welcome to Rootprint" divider>
+		<AuthHeader label="Invitation" title="Set your password" divider>
 			Setting up the account for <span class="font-mono">{data.email}</span>.
 		</AuthHeader>
 
@@ -70,10 +70,10 @@
 			</button>
 		</form>
 	{:else}
-		<AuthHeader label="Invitation" title="Welcome to Rootprint" divider>
-			Your account for <span class="font-mono">{data.email}</span> is ready. This instance signs in through
-			an external provider, so no password is needed. Sign in with the provider account that uses that
-			same email address.
+		<AuthHeader label="Invitation" title="Your account is ready" divider>
+			You were invited as <span class="font-mono">{data.email}</span>. This instance signs in
+			through an external provider, so no password is needed. Sign in with the provider account that
+			uses that same email address.
 		</AuthHeader>
 
 		<a class="btn btn-primary mt-4 w-full" href="/auth/sign-in">Continue to sign in</a>

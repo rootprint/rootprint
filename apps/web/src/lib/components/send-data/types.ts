@@ -17,7 +17,7 @@ export type Callout = {
 	html: string;
 };
 
-export type LinkOut = {
+type LinkOut = {
 	label: string;
 	href: string;
 };
@@ -42,7 +42,7 @@ export type Signal = 'logs' | 'traces';
 /** A tab in a `TabLinks` bar. */
 export type TabItem = { id: string; label: string };
 
-export type SignalSetup = {
+type SignalSetup = {
 	flavors?: TabItem[];
 	defaultFlavor?: string;
 	buildSteps: (ctx: IntegrationContext) => Step[];

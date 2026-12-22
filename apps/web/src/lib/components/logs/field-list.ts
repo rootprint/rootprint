@@ -4,10 +4,10 @@ import { isOtelAttr, isOtelResourceAttr } from '#lib/utils/fields.js';
 
 export type SectionKey = 'pinned' | 'top' | 'attributes' | 'resource_attributes';
 
-export type RankedField = { field: LogField; label: string; count: number };
-export type FieldSection = { key: SectionKey; label: string; fields: RankedField[] };
+type RankedField = { field: LogField; label: string; count: number };
+type FieldSection = { key: SectionKey; label: string; fields: RankedField[] };
 
-export type BuildFieldSectionsInput = {
+type BuildFieldSectionsInput = {
 	fields: readonly LogField[];
 	/** Field path -> how many of the sampled hits carry it. */
 	counts: ReadonlyMap<string, number>;

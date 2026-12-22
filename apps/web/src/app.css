@@ -114,14 +114,6 @@
 	pre {
 		font-family: var(--font-mono);
 	}
-
-	h1,
-	h2,
-	h3,
-	h4 {
-		font-weight: 400;
-		letter-spacing: -0.02em;
-	}
 }
 
 /* Unlayered on purpose: a `flex`/`grid` utility on a popover root outranks the UA

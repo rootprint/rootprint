@@ -65,7 +65,7 @@ export type ExploreOverview = InferResponseType<typeof explore.overview.$get, 20
 export type ExploreBucket = ExploreOverview['buckets'][number];
 export type ExploreSummary = ExploreOverview['summary'];
 export type ExploreOperation = ExploreOverview['operations'][number];
-export type ExploreSpans = InferResponseType<typeof explore.spans.$get, 200>;
+type ExploreSpans = InferResponseType<typeof explore.spans.$get, 200>;
 export type ExploreSpanRow = ExploreSpans['rows'][number];
 
 export type ExploreFilters = {

@@ -3,7 +3,7 @@ import { readApiError } from '#lib/api/errors.js';
 import type { AuthProvidersInfo } from 'api/types';
 import type { SetupAdminInput, SetupPasswordInput } from 'api/schemas';
 
-export type AuthBootstrap = {
+type AuthBootstrap = {
 	needsSetupAdmin: boolean;
 };
 
@@ -13,7 +13,7 @@ export async function getBootstrap(): Promise<AuthBootstrap> {
 	return res.json();
 }
 
-export type VerifyInviteResult =
+type VerifyInviteResult =
 	{ status: 'valid'; email: string } | { status: 'invalid' } | { status: 'expired' };
 
 export async function verifyInvite(token: string): Promise<VerifyInviteResult> {

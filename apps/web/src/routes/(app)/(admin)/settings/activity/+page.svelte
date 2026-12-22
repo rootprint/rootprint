@@ -25,7 +25,7 @@
 
 	<div class="mt-8 flex flex-col gap-4">
 		{#await data.summary}
-			<div class="bg-base-200 rounded-box h-24 animate-pulse"></div>
+			<div class="skeleton rounded-box h-24"></div>
 		{:then s}
 			<KpiStrip totalSearches={s.totalSearches} p50={s.p50} p95={s.p95} p99={s.p99} />
 		{:catch e}
@@ -33,7 +33,7 @@
 		{/await}
 
 		{#await data.latency}
-			<div class="bg-base-200 rounded-box h-72 animate-pulse"></div>
+			<div class="skeleton rounded-box h-72"></div>
 		{:then buckets}
 			<div class="grid grid-cols-2 gap-4">
 				<VolumeChart {buckets} window={data.window} />

@@ -97,9 +97,9 @@
 	{/if}
 
 	<div class="mt-8 flex flex-wrap items-center gap-4">
-		<SearchInput bind:value={search} placeholder="Search API keys..." label="Search API keys" />
+		<SearchInput bind:value={search} placeholder="Search API keys…" label="Search API keys" />
 
-		<span role="status" class="text-subtle text-xs tabular-nums">[{countLabel}]</span>
+		<span role="status" class="text-subtle text-xs tabular-nums">{countLabel}</span>
 
 		<button class="btn btn-primary btn-sm" onclick={() => (createOpen = true)} disabled={noIndexes}>
 			<Plus class="size-3.5" aria-hidden="true" />
@@ -120,7 +120,7 @@
 				{#each filtered as key (key.id)}
 					<div class="{row} min-h-14 py-3">
 						<div class="truncate text-sm" title={key.name}>{key.name}</div>
-						<div class="text-muted font-mono text-xs">{key.tokenPrefix}...</div>
+						<div class="text-muted font-mono text-xs">{key.tokenPrefix}…</div>
 						<div class="min-w-0">
 							<div class="text-muted truncate font-mono text-xs" title={key.indexId}>
 								{key.indexId}
@@ -162,7 +162,7 @@
 	{#await viewToken}
 		<div role="status" class="text-muted flex items-center gap-2 py-4 text-sm">
 			<span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
-			Loading...
+			Loading…
 		</div>
 	{:then token}
 		{#if token}
@@ -178,7 +178,7 @@
 	bind:open={deleteOpen}
 	title="Delete API key"
 	confirmLabel="Delete"
-	confirmingLabel="Deleting..."
+	confirmingLabel="Deleting…"
 	errorFallback="Failed to delete API key"
 	onConfirm={confirmDelete}
 >

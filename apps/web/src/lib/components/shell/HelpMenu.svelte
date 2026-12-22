@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { CircleHelp, BookOpen, Sparkles, Tag } from 'lucide-svelte';
+	import { CircleHelp, BookOpen, Megaphone, Tag } from 'lucide-svelte';
 	import Modal from '#lib/components/ui/Modal.svelte';
 	import { whatsNew, version, highlights, openWhatsNew } from './whats-new.svelte';
 
@@ -56,7 +56,7 @@
 				}}
 				class="text-base-content hover:bg-base-200/60 flex w-full items-center gap-2.5 rounded px-2 py-1.5 text-sm transition-colors"
 			>
-				<Sparkles class="text-muted size-4 shrink-0" aria-hidden="true" />
+				<Megaphone class="text-muted size-4 shrink-0" aria-hidden="true" />
 				What's new
 			</button>
 		</li>

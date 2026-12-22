@@ -12,7 +12,7 @@ import type {
 	UpdateSourceInput
 } from 'api/schemas';
 
-export type IndexStatsResponse = InferResponseType<
+type IndexStatsResponse = InferResponseType<
 	(typeof client.api.indexes)[':indexId']['stats']['$get'],
 	200
 >;

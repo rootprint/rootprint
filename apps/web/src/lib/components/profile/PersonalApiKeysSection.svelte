@@ -31,7 +31,7 @@
 	}
 </script>
 
-<div class="border-line rounded-box bg-base-100 border p-6">
+<div class="border-line rounded-box border p-6">
 	<div class="border-line flex flex-wrap items-start justify-between gap-4 border-b pb-4">
 		<div>
 			<p class="text-sm">API keys</p>

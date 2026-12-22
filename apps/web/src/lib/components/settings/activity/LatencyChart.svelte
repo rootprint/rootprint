@@ -7,8 +7,8 @@
 	import { formatDurationMs } from '#lib/utils/format.js';
 	import { windowToSpanMs, type Window } from '#lib/utils/time-range.js';
 
-	type Props = { buckets: LatencyBuckets; window?: Window };
-	let { buckets, window = '7d' }: Props = $props();
+	type Props = { buckets: LatencyBuckets; window: Window };
+	let { buckets, window }: Props = $props();
 
 	const xs = $derived(buckets.map((b) => Math.floor(parseISO(b.t).getTime() / 1000)));
 	const series = $derived<ChartSeries[]>([

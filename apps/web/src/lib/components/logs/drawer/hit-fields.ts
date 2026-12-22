@@ -8,7 +8,7 @@ import { isPlainObject } from '#lib/utils/object.js';
 export type FieldGroupId = 'attributes' | 'resource_attributes' | 'other' | 'all';
 
 /** A row of the hit's field table, plus whether a filter on its value can match. */
-export type HitField = FieldRowData & { filterable: boolean };
+type HitField = FieldRowData & { filterable: boolean };
 
 export interface FieldGroup {
 	id: FieldGroupId;
@@ -17,7 +17,7 @@ export interface FieldGroup {
 	fields: HitField[];
 }
 
-export interface GroupedHit {
+interface GroupedHit {
 	/** Pre-formatted value of fieldConfig.messageField. May be ''. */
 	message: string;
 	/** Label for the message block — the actual field name (e.g. "body.message"). */

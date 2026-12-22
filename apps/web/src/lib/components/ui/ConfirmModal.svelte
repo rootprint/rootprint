@@ -10,7 +10,7 @@
 		message,
 		confirmLabel,
 		confirmingLabel,
-		errorFallback = 'Something went wrong',
+		errorFallback,
 		onConfirm
 	}: {
 		open: boolean;
@@ -18,7 +18,7 @@
 		message: Snippet;
 		confirmLabel: string;
 		confirmingLabel: string;
-		errorFallback?: string;
+		errorFallback: string;
 		onConfirm: () => void | Promise<void>;
 	} = $props();
 

@@ -2,7 +2,7 @@ import { client } from '#lib/api/client.js';
 import { readApiError } from '#lib/api/errors.js';
 import type { ExportFormat, ExportPreflightResult } from 'api/types';
 
-export type ExportPreflightInput = {
+type ExportPreflightInput = {
 	indexId: string;
 	query: string;
 	startTs: number;

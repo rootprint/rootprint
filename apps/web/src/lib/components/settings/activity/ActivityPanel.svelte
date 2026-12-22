@@ -48,7 +48,7 @@
 	</div>
 
 	{#await summary}
-		<div class="bg-base-200 rounded-box h-24 animate-pulse"></div>
+		<div class="skeleton rounded-box h-24"></div>
 	{:then s}
 		<KpiStrip totalSearches={s.totalSearches} p50={s.p50} p95={s.p95} p99={s.p99} />
 	{:catch e}
@@ -79,7 +79,7 @@
 						<span class="text-right">Avg duration</span>
 					</div>
 					{#each rows as r (r.indexId)}
-						<div class="col-span-full grid grid-cols-subgrid items-center px-4 py-3.5 text-sm">
+						<div class="col-span-full grid grid-cols-subgrid items-center px-4 py-3 text-sm">
 							<span class="min-w-0 truncate">{r.indexId}</span>
 							<span class="text-right tabular-nums">{formatCount(r.count)}</span>
 							<span class="text-right whitespace-nowrap tabular-nums">
@@ -107,7 +107,7 @@
 			<p class="section-label">Recent activity</p>
 
 			{#await recent}
-				<div class="bg-base-200 rounded-box h-24 animate-pulse"></div>
+				<div class="skeleton rounded-box h-24"></div>
 			{:then rec}
 				<ListCard
 					cols="auto minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr)"
@@ -116,21 +116,21 @@
 				>
 					<div class="section-label col-span-full grid grid-cols-subgrid items-center px-4 py-2.5">
 						<span>Time</span>
-						<span class="text-center">Index</span>
+						<span>Index</span>
 						<span class="text-right">Duration</span>
-						<span class="text-center">Hits</span>
+						<span class="text-right">Hits</span>
 						<span>Query</span>
 					</div>
 					{#each rec.rows as r (r.id)}
-						<div class="col-span-full grid grid-cols-subgrid items-center px-4 py-3.5 text-sm">
+						<div class="col-span-full grid grid-cols-subgrid items-center px-4 py-3 text-sm">
 							<span class="text-muted font-mono text-xs whitespace-nowrap">
 								{formatActivityTimestamp(r.executedAt)}
 							</span>
-							<span class="min-w-0 truncate text-center">{r.indexId}</span>
+							<span class="min-w-0 truncate">{r.indexId}</span>
 							<span class="text-right whitespace-nowrap tabular-nums">
 								{formatDurationMs(r.durationMs)}
 							</span>
-							<span class="text-center tabular-nums">
+							<span class="text-right tabular-nums">
 								{formatOrDash(r.numHits, formatCount)}
 							</span>
 							<span class="min-w-0 truncate">

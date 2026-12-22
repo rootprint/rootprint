@@ -14,7 +14,7 @@
 		open: boolean;
 		userId: string;
 		userName: string;
-		onReset?: () => void | Promise<void>;
+		onReset: () => void | Promise<void>;
 	} = $props();
 
 	let inviteUrl = $state<string | null>(null);
@@ -23,7 +23,7 @@
 		const result = await resetUserPassword(userId);
 		inviteUrl = result.inviteUrl;
 		toast.success(`Password reset for ${userName}`);
-		await onReset?.();
+		await onReset();
 	}
 </script>
 

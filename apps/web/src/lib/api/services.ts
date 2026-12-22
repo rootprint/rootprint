@@ -7,7 +7,7 @@ import { readApiError } from '#lib/api/errors.js';
 
 const services = client.api.services;
 
-export type ServiceHealth = InferResponseType<typeof services.$get, 200>;
+type ServiceHealth = InferResponseType<typeof services.$get, 200>;
 export type ServiceHealthBucket = ServiceHealth['buckets'][number];
 export type ServiceHealthSummary = ServiceHealth['summary'];
 export type ServiceHealthEndpoint = ServiceHealth['endpoints'][number];
@@ -41,7 +41,7 @@ export async function getServiceHealth(
 	return res.json();
 }
 
-export type ServiceErrors = InferResponseType<typeof services.errors.$get, 200>;
+type ServiceErrors = InferResponseType<typeof services.errors.$get, 200>;
 export type ServiceErrorRow = ServiceErrors['rows'][number];
 export type ServiceErrorKind = ServiceErrorRow['kind'];
 export type ServiceErrorHttpStatus = (typeof ERROR_HTTP_STATUSES)[number];

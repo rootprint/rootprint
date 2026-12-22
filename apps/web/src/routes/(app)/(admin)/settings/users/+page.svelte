@@ -89,7 +89,7 @@
 			class="min-w-48 flex-1"
 		/>
 
-		<span role="status" class="text-subtle text-xs tabular-nums">[{countLabel}]</span>
+		<span role="status" class="text-subtle text-xs tabular-nums">{countLabel}</span>
 
 		<button class="btn btn-primary btn-sm" onclick={() => (createUserOpen = true)}>
 			<UserPlus class="size-3.5" aria-hidden="true" />

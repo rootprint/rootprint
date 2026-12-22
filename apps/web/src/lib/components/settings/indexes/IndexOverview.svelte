@@ -174,10 +174,10 @@
 				{#each keys as k (k.id)}
 					<a
 						href="/settings/api-keys"
-						class="hover:bg-base-200/40 col-span-full grid grid-cols-subgrid items-center gap-x-6 px-4 py-3 text-sm"
+						class="hover:bg-base-200/60 col-span-full grid grid-cols-subgrid items-center gap-x-6 px-4 py-3 text-sm"
 					>
 						<span class="min-w-0 truncate">{k.name}</span>
-						<span class="text-muted font-mono text-xs">{k.tokenPrefix}...</span>
+						<span class="text-muted font-mono text-xs">{k.tokenPrefix}…</span>
 						<span class="text-right whitespace-nowrap">{formatDate(k.createdAt)}</span>
 						<span class="text-right whitespace-nowrap">
 							{formatOrDash(k.lastUsedAt, formatRelativeTime)}

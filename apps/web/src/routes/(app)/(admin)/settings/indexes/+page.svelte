@@ -28,7 +28,7 @@
 
 	<div class="mt-8 flex flex-wrap items-center gap-4">
 		<SearchInput bind:value={search} placeholder="Search indexes…" label="Search indexes" />
-		<span class="text-muted text-xs">[{countLabel}]</span>
+		<span class="text-subtle text-xs tabular-nums">{countLabel}</span>
 		<a href="/settings/indexes/_new" class="btn btn-primary btn-sm">
 			<Plus class="size-3.5" aria-hidden="true" />
 			Create index

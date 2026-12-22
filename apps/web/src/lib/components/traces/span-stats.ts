@@ -9,7 +9,7 @@ const attr = (span: SpanNode, keys: string[]): string => {
 	return '';
 };
 
-export interface OperationRollup {
+interface OperationRollup {
 	key: string;
 	name: string;
 	serviceName: string;
@@ -102,7 +102,7 @@ function dbStatement(span: SpanNode): string {
 	return attr(span, DB_STATEMENT_KEYS).trim() || span.name;
 }
 
-export interface DbQuery {
+interface DbQuery {
 	key: string;
 	statement: string;
 	errorCount: number;
@@ -110,7 +110,7 @@ export interface DbQuery {
 	calls: SpanNode[];
 }
 
-export interface DbTarget {
+interface DbTarget {
 	key: string;
 	system: string;
 	host: string;

@@ -2,6 +2,7 @@
 	import { untrack } from 'svelte';
 	import type uPlotLib from 'uplot';
 
+	import TooltipRow from '#lib/components/ui/uplot/TooltipRow.svelte';
 	import UplotChart from '#lib/components/ui/uplot/UplotChart.svelte';
 	import UplotLegend from '#lib/components/ui/uplot/UplotLegend.svelte';
 	import { baseContentAt, cssVarColor } from '#lib/utils/chart-colors.js';
@@ -24,7 +25,7 @@
 		xRange: [number, number];
 		series: ChartSeries[];
 		formatValue: (value: number) => string;
-		height?: number;
+		height: number;
 		curve?: 'linear' | 'spline';
 		/** Draws every series as bars centred on each bucket start instead of lines. */
 		bars?: boolean;
@@ -46,7 +47,7 @@
 		xRange,
 		series,
 		formatValue,
-		height = 200,
+		height,
 		curve = 'linear',
 		bars = false,
 		showLegend = true,
@@ -199,18 +200,9 @@
 						{#each series as s, i (s.key)}
 							{#if visible[i]}
 								{@const value = s.values[idx]}
-								<div class="flex items-center gap-2 leading-none">
-									<div
-										class="h-2.5 w-2.5 shrink-0 rounded-[2px]"
-										style="background-color: {colors[i]};"
-									></div>
-									<div class="flex flex-1 items-center justify-between gap-4">
-										<span class="text-muted">{s.label}</span>
-										<span class="text-base-content font-mono font-medium tabular-nums">
-											{value === null ? '—' : formatValue(value)}
-										</span>
-									</div>
-								</div>
+								<TooltipRow color={colors[i]} value={value === null ? '—' : formatValue(value)}>
+									<span class="text-muted">{s.label}</span>
+								</TooltipRow>
 							{/if}
 						{/each}
 					</div>

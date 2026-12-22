@@ -10,7 +10,7 @@ import {
 import type { BreadcrumbSegment } from '#lib/types.js';
 
 export type NavItem = { href: string; label: string; icon: typeof LayoutDashboard };
-export type NavGroup = { label: string; items: NavItem[] };
+type NavGroup = { label: string; items: NavItem[] };
 
 /** Settings sidebar nav tree. Shared with breadcrumbs so the two cannot drift. */
 export const navGroups: NavGroup[] = [

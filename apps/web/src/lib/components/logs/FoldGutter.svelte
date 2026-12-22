@@ -3,10 +3,10 @@
 	import type { FoldSummaryRow } from '#lib/components/logs/fold-hits.js';
 
 	let {
-		fold = null,
-		child = false,
-		onToggle = () => {}
-	}: { fold?: FoldSummaryRow | null; child?: boolean; onToggle?: () => void } = $props();
+		fold,
+		child,
+		onToggle
+	}: { fold: FoldSummaryRow | null; child: boolean; onToggle: () => void } = $props();
 
 	const label = $derived(
 		fold === null

@@ -135,7 +135,7 @@
 		Your administrator account is ready. Sign in to configure Rootprint.
 	</AuthHeader>
 {:else}
-	<AuthHeader label="Sign in" title="Welcome back" />
+	<AuthHeader title="Sign in" />
 {/if}
 
 {#if formError || oauthError}

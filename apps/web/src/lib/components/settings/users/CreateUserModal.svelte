@@ -11,7 +11,7 @@
 		onCreated
 	}: {
 		open: boolean;
-		onCreated?: () => void | Promise<void>;
+		onCreated: () => void | Promise<void>;
 	} = $props();
 
 	let name = $state('');
@@ -35,7 +35,7 @@
 	submit={async (input) => {
 		const result = await createUser(input);
 		inviteUrl = result.inviteUrl;
-		void onCreated?.(); // refresh the user list in the background
+		void onCreated(); // refresh the user list in the background
 	}}
 >
 	{#snippet fields(errors)}

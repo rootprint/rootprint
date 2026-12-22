@@ -11,7 +11,7 @@
 		xRange: [number, number];
 		syncKey: string;
 		onBrush: (startTs: number, endTs: number) => void;
-		height?: number;
+		height: number;
 	};
 
 	let { buckets, summary, intervalSeconds, xRange, syncKey, onBrush, height }: Props = $props();

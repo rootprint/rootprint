@@ -3,14 +3,15 @@
 	import type uPlotLib from 'uplot';
 
 	import type { LatencyBuckets } from '#lib/api/activity.js';
+	import TooltipRow from '#lib/components/ui/uplot/TooltipRow.svelte';
 	import UplotChart from '#lib/components/ui/uplot/UplotChart.svelte';
 	import { baseContentAt, cssVarColor } from '#lib/utils/chart-colors.js';
 	import { formatCount } from '#lib/utils/format.js';
 	import { formatTickDate, formatTooltipDate } from '#lib/utils/time.js';
 	import { windowToSpanMs, type Window } from '#lib/utils/time-range.js';
 
-	type Props = { buckets: LatencyBuckets; window?: Window };
-	let { buckets, window = '7d' }: Props = $props();
+	type Props = { buckets: LatencyBuckets; window: Window };
+	let { buckets, window }: Props = $props();
 
 	const BAR_BUCKET_MS: Record<Window, number> = {
 		'24h': 60 * 60 * 1000,
@@ -103,18 +104,9 @@
 		<UplotChart data={columnar} height={HEIGHT} {makeOpts}>
 			{#snippet tooltip(idx)}
 				<div class="font-medium">{formatTooltipDate(columnar[0][idx] * 1000)}</div>
-				<div class="flex items-center gap-2 leading-none">
-					<div
-						class="h-2.5 w-2.5 shrink-0 rounded-[2px]"
-						style="background-color: {barColor};"
-					></div>
-					<div class="flex flex-1 items-center justify-between gap-4">
-						<span class="text-muted">Searches</span>
-						<span class="text-base-content font-mono font-medium tabular-nums">
-							{columnar[1][idx].toLocaleString()}
-						</span>
-					</div>
-				</div>
+				<TooltipRow color={barColor} value={columnar[1][idx].toLocaleString()}>
+					<span class="text-muted">Searches</span>
+				</TooltipRow>
 			{/snippet}
 		</UplotChart>
 	{/if}

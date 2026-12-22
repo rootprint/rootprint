@@ -18,15 +18,15 @@
 		fieldConfig,
 		sortDirection,
 		viewport,
-		lineWrap = false,
-		displayMode = 'table',
-		foldGutter = false,
-		listEnd = 'more',
-		loadingMore = false,
-		onToggleSort = () => {},
-		onRowClick = () => {},
-		onToggleFold = () => {},
-		onLoadMore = () => {}
+		lineWrap,
+		displayMode,
+		foldGutter,
+		listEnd,
+		loadingMore,
+		onToggleSort,
+		onRowClick,
+		onToggleFold,
+		onLoadMore
 	}: {
 		rows: LogListRow[];
 		activeFields: string[];
@@ -34,15 +34,15 @@
 		fieldConfig: FieldConfig | null;
 		sortDirection: SortDirection;
 		viewport: HTMLElement | null;
-		lineWrap?: boolean;
-		displayMode?: DisplayMode;
-		foldGutter?: boolean;
-		listEnd?: 'more' | 'end' | 'capped';
-		loadingMore?: boolean;
-		onToggleSort?: () => void;
-		onRowClick?: (hit: LogHit) => void;
-		onToggleFold?: (id: string) => void;
-		onLoadMore?: () => void;
+		lineWrap: boolean;
+		displayMode: DisplayMode;
+		foldGutter: boolean;
+		listEnd: 'more' | 'end' | 'capped';
+		loadingMore: boolean;
+		onToggleSort: () => void;
+		onRowClick: (hit: LogHit) => void;
+		onToggleFold: (id: string) => void;
+		onLoadMore: () => void;
 	} = $props();
 
 	let headerEl = $state<HTMLElement | null>(null);
