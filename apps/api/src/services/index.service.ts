@@ -25,7 +25,7 @@ import type {
 } from '../schemas/indexes.js';
 import {
 	getIndex as qwGetIndex,
-	listIndexes as qwListIndexes,
+	listIndexIds,
 	type QuickwitIndexMetadata
 } from './quickwit-index.service.js';
 import {
@@ -110,17 +110,13 @@ function toIndexSummary(indexId: string, settings: IndexSettings): IndexSummary 
 }
 
 export async function listIndexes(db: Db, qw: QuickwitClient): Promise<IndexSummary[]> {
-	const indexes = await qwListIndexes(qw);
-
-	const ids = indexes.map((m) => m.indexId);
+	const ids = await listIndexIds(qw);
 	const rows = ids.length
 		? await db.select().from(indexSettings).where(inArray(indexSettings.indexId, ids))
 		: [];
 	const settingsMap = new Map(rows.map((r) => [r.indexId, toIndexSettings(r)]));
 
-	return indexes.map((m) =>
-		toIndexSummary(m.indexId, settingsMap.get(m.indexId) ?? DEFAULT_SETTINGS)
-	);
+	return ids.map((id) => toIndexSummary(id, settingsMap.get(id) ?? DEFAULT_SETTINGS));
 }
 
 /** The span store has no level or message field, so every log-index route must refuse it. */
