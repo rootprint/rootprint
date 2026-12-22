@@ -103,9 +103,9 @@ function normalizeIndexMetadata(meta: IndexMetadata): QuickwitIndexMetadata {
 	};
 }
 
-export async function listIndexes(qw: QuickwitClient): Promise<QuickwitIndexMetadata[]> {
-	const all = await qw.listIndexes();
-	return all.map(normalizeIndexMetadata);
+export async function listIndexIds(qw: QuickwitClient): Promise<string[]> {
+	const indexes = await qw.listIndexes();
+	return indexes.map((index) => index.index_config.index_id);
 }
 
 export async function getIndex(
