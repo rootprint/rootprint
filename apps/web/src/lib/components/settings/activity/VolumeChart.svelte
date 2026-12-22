@@ -3,11 +3,12 @@
 	import type uPlotLib from 'uplot';
 
 	import type { LatencyBuckets } from '#lib/api/activity.js';
+	import { timeValueAxes } from '#lib/components/ui/uplot/axes.js';
 	import TooltipRow from '#lib/components/ui/uplot/TooltipRow.svelte';
 	import UplotChart from '#lib/components/ui/uplot/UplotChart.svelte';
 	import { baseContentAt, cssVarColor } from '#lib/utils/chart-colors.js';
 	import { formatCount } from '#lib/utils/format.js';
-	import { formatTickDate, formatTooltipDate } from '#lib/utils/time.js';
+	import { formatTooltipDate } from '#lib/utils/time.js';
 	import { windowToSpanMs, type Window } from '#lib/utils/time-range.js';
 
 	type Props = { buckets: LatencyBuckets; window: Window };
@@ -46,9 +47,6 @@
 	function makeOpts(UPlot: typeof uPlotLib): Omit<uPlotLib.Options, 'width' | 'height'> {
 		const xs = columnar?.[0] ?? [];
 		const halfBucket = (xs.length > 1 ? xs[1] - xs[0] : 1) / 2;
-		const axisStroke = baseContentAt(0.45);
-		const gridStroke = baseContentAt(0.1);
-		const span = dataSpanMs;
 
 		return {
 			padding: [12, 8, 0, 0],
@@ -68,26 +66,7 @@
 				x: { time: true, range: (_u, min, max) => [min - halfBucket, max + halfBucket] },
 				y: { range: (_u, _min, max) => [0, max || 1] }
 			},
-			axes: [
-				{
-					stroke: axisStroke,
-					grid: { show: false },
-					ticks: { show: false },
-					gap: 4,
-					size: 28,
-					space: 80,
-					values: (_u, splits, _axis, _space, incr) =>
-						splits.map((s) => formatTickDate(s * 1000, span, incr * 1000))
-				},
-				{
-					side: 1,
-					stroke: axisStroke,
-					grid: { show: true, stroke: gridStroke, width: 0.8 },
-					ticks: { show: false },
-					size: 52,
-					values: (_u, splits) => splits.map((v) => formatCount(Number(v)))
-				}
-			]
+			axes: timeValueAxes(baseContentAt(0.45), dataSpanMs, { size: 52, format: formatCount })
 		};
 	}
 </script>

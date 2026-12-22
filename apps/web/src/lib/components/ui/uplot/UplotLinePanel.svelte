@@ -2,11 +2,12 @@
 	import { untrack } from 'svelte';
 	import type uPlotLib from 'uplot';
 
+	import { timeValueAxes } from '#lib/components/ui/uplot/axes.js';
 	import TooltipRow from '#lib/components/ui/uplot/TooltipRow.svelte';
 	import UplotChart from '#lib/components/ui/uplot/UplotChart.svelte';
 	import UplotLegend from '#lib/components/ui/uplot/UplotLegend.svelte';
 	import { baseContentAt, cssVarColor } from '#lib/utils/chart-colors.js';
-	import { formatTickDate, formatTooltipDate } from '#lib/utils/time.js';
+	import { formatTooltipDate } from '#lib/utils/time.js';
 
 	export type ChartSeries = {
 		key: string;
@@ -82,10 +83,7 @@
 			: curve === 'spline'
 				? UPlot.paths.spline?.()
 				: UPlot.paths.linear?.();
-		const axisStroke = baseContentAt(0.65);
-		const gridStroke = baseContentAt(0.1);
 		const [r0, r1] = xRange;
-		const spanMs = (r1 - r0) * 1000;
 		const brush = onBrush;
 		// toggling a series goes through `setSeries`, so it must not rebuild the chart
 		const vis = untrack(() => [...visible]);
@@ -137,33 +135,17 @@
 				x: { time: true, range: () => [r0, r1] },
 				y: { range: (_u, _min, max) => [0, max || 1] }
 			},
-			axes: [
-				{
-					stroke: axisStroke,
-					grid: { show: false },
-					ticks: { show: false },
-					gap: 4,
-					size: 28,
-					space: 80,
-					values: (_u, splits, _axis, _space, incr) =>
-						splits.map((s) => formatTickDate(s * 1000, spanMs, incr * 1000))
+			axes: timeValueAxes(baseContentAt(0.65), (r1 - r0) * 1000, {
+				gap: 6,
+				// Fits the widest label instead of reserving a fixed gutter.
+				size: (u, values, axisIdx) => {
+					// Resolved at runtime to [css, px] despite the `string` typing.
+					u.ctx.font = (u.axes[axisIdx].font as unknown as [string])[0];
+					const widest = Math.max(0, ...(values ?? []).map((v) => u.ctx.measureText(v).width));
+					return Math.ceil(widest / UPlot.pxRatio) + 8;
 				},
-				{
-					side: 1,
-					stroke: axisStroke,
-					grid: { show: true, stroke: gridStroke, width: 0.8 },
-					ticks: { show: false },
-					gap: 6,
-					// Fits the widest label instead of reserving a fixed gutter.
-					size: (u, values, axisIdx) => {
-						// Resolved at runtime to [css, px] despite the `string` typing.
-						u.ctx.font = (u.axes[axisIdx].font as unknown as [string])[0];
-						const widest = Math.max(0, ...(values ?? []).map((v) => u.ctx.measureText(v).width));
-						return Math.ceil(widest / UPlot.pxRatio) + 8;
-					},
-					values: (_u, splits) => splits.map((v) => formatValue(v))
-				}
-			]
+				format: (v) => formatValue(v)
+			})
 		};
 	}
 </script>
