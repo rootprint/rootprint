@@ -12,12 +12,12 @@
 		"lint": "oxlint"
 	},
 	"dependencies": {
-		"@better-auth/api-key": "^1.7.10",
+		"@better-auth/api-key": "^1.7.16",
 		"@shikijs/langs": "^4.5.0",
 		"@shikijs/themes": "^4.5.0",
 		"@tanstack/svelte-virtual": "^3.13.46",
 		"api": "workspace:*",
-		"better-auth": "^1.7.10",
+		"better-auth": "^1.7.16",
 		"date-fns": "^4.4.0",
 		"hono": "^4.13.13",
 		"lucide-svelte": "^1.0.1",
