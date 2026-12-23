@@ -119,7 +119,6 @@ function githubProvider(
 }
 
 function buildAuth(secret: string, cfg: AuthConfig) {
-	const trustedOrigins = [config.origin, ...(config.frontendUrl ? [config.frontendUrl] : [])];
 	const socialProviders: SocialProviders = {};
 	if (cfg.google) {
 		socialProviders.google = {
@@ -137,7 +136,7 @@ function buildAuth(secret: string, cfg: AuthConfig) {
 			...(cfg.oidc ? [oidcPlugin(cfg.oidc, cfg.oidcTokenAuth)] : [])
 		],
 		disabledPaths: cfg.passwordSignInDisabled ? ['/sign-in/email'] : [],
-		trustedOrigins,
+		trustedOrigins: config.trustedOrigins,
 		secret,
 		baseURL: config.origin,
 		rateLimit: { enabled: true },

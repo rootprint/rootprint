@@ -36,7 +36,7 @@ export const FIELD_VALUES_DEFAULT = 100;
 
 // Service errors
 export const SPAN_KINDS = ['server', 'client', 'producer', 'consumer', 'internal'] as const;
-export type SpanKind = (typeof SPAN_KINDS)[number];
+type SpanKind = (typeof SPAN_KINDS)[number];
 export const ERROR_HTTP_STATUSES = ['4xx', '5xx', 'none'] as const;
 
 const HTTP_RESPONSE_STATUS_FIELD = 'span_attributes.http.response.status_code';

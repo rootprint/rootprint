@@ -64,6 +64,8 @@ export const FieldValuesQuery = v.object({
 	limit: v.optional(intParam({ min: 1, max: FIELD_VALUES_MAX, label: 'limit' }))
 });
 
+export type FieldValuesQueryInput = v.InferOutput<typeof FieldValuesQuery>;
+
 export const FieldValuesBulkQuery = v.object({
 	fields: v.pipe(
 		v.string(),

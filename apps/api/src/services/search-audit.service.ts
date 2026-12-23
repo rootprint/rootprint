@@ -6,7 +6,7 @@ import type { AuthedEnv } from '../env.js';
 import { db, type Db } from '../lib/db.js';
 import { searchAudit } from '../db/schema.js';
 import { logger } from '../lib/logger.js';
-import { isHangup, quickwit } from '../lib/quickwit/client.js';
+import { isHangup, quickwit, searchRange } from '../lib/quickwit/client.js';
 import type { LogSearchResponse } from '../schemas/responses/indexes.js';
 import type {
 	ServiceErrorsResponse,
@@ -79,45 +79,31 @@ async function withSearchAudit<Result>(
 	resultCount: (result: Result) => number | null
 ): Promise<Result> {
 	const start = performance.now();
-	const base = {
-		...actor,
-		indexId,
-		query: metadata.query,
-		startTs: metadata.startTs === undefined ? undefined : Math.trunc(metadata.startTs),
-		endTs: metadata.endTs === undefined ? undefined : Math.trunc(metadata.endTs)
+	const [startTs, endTs] = searchRange(metadata);
+	const record = (
+		outcome: Pick<
+			typeof searchAudit.$inferInsert,
+			'status' | 'numHits' | 'errorCode' | 'errorMessage'
+		>
+	) => {
+		const durationMs = Math.round(performance.now() - start);
+		db.insert(searchAudit)
+			.values({ ...actor, indexId, query: metadata.query, startTs, endTs, durationMs, ...outcome })
+			.catch((err) =>
+				logger.error({ err, 'rootprint.index.id': indexId }, 'search audit insert failed')
+			);
 	};
 	try {
 		const result = await run();
-		db.insert(searchAudit)
-			.values({
-				...base,
-				status: 'success',
-				durationMs: Math.round(performance.now() - start),
-				numHits: resultCount(result)
-			})
-			.catch((insertErr) =>
-				logger.error(
-					{ err: insertErr, 'rootprint.index.id': indexId },
-					'search audit insert failed'
-				)
-			);
+		record({ status: 'success', numHits: resultCount(result) });
 		return result;
 	} catch (err) {
 		const failure = isHangup(err) ? null : extractAuditError(err);
-		db.insert(searchAudit)
-			.values({
-				...base,
-				status: failure ? 'error' : 'cancelled',
-				durationMs: Math.round(performance.now() - start),
-				errorCode: failure?.code,
-				errorMessage: failure?.message
-			})
-			.catch((insertErr) =>
-				logger.error(
-					{ err: insertErr, 'rootprint.index.id': indexId },
-					'search audit insert failed'
-				)
-			);
+		record({
+			status: failure ? 'error' : 'cancelled',
+			errorCode: failure?.code,
+			errorMessage: failure?.message
+		});
 		throw err;
 	}
 }

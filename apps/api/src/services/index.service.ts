@@ -34,7 +34,7 @@ import {
 	toUpdateIndexRequest
 } from '../lib/quickwit/index-config.js';
 
-export type IndexSettings = {
+type IndexSettings = {
 	displayName: string | null;
 	levelField: string;
 	messageField: string;
@@ -181,9 +181,7 @@ export function getIndexViewConfig(meta: IndexMeta): IndexViewConfig {
 export function getIndexDetail(meta: IndexMeta): IndexDetail {
 	const { settings, index } = meta;
 	return {
-		indexId: index.indexId,
-		displayName: settings.displayName,
-		isTraceIndex: index.indexId === config.traceIndexId,
+		...toIndexSummary(index.indexId, settings),
 		levelField: settings.levelField,
 		messageField: settings.messageField,
 		tracebackField: settings.tracebackField,
@@ -249,12 +247,13 @@ export async function createIndex(
 	try {
 		await qw.createIndex(toCreateIndexRequest(input));
 	} catch (err) {
-		if (err instanceof QuickwitError) {
-			if (err.code === QuickwitErrorCode.CONFLICT || /already exists/i.test(err.message)) {
-				throw conflict('An index with this ID already exists.', 'INDEX_EXISTS', [
-					{ path: 'indexId', message: 'An index with this ID already exists.' }
-				]);
-			}
+		if (
+			err instanceof QuickwitError &&
+			(err.code === QuickwitErrorCode.CONFLICT || /already exists/i.test(err.message))
+		) {
+			throw conflict('An index with this ID already exists.', 'INDEX_EXISTS', [
+				{ path: 'indexId', message: 'An index with this ID already exists.' }
+			]);
 		}
 		throw err;
 	}

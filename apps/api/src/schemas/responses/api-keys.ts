@@ -3,7 +3,7 @@ import * as v from 'valibot';
 import { named } from '../../lib/openapi/describe.js';
 import { isoTimestampString } from '../../utils/valibot.js';
 
-export const ApiKeyResponse = named(
+const ApiKeyResponse = named(
 	'ApiKeyResponse',
 	v.object({
 		id: v.number(),
@@ -25,7 +25,7 @@ export const ApiKeyCreatedResponse = named(
 
 export const ApiKeyValueResponse = named('ApiKeyValueResponse', v.object({ token: v.string() }));
 
-export const ServiceAccountApiKeyResponse = named(
+const ServiceAccountApiKeyResponse = named(
 	'ServiceAccountApiKeyResponse',
 	v.object({
 		id: v.string(),

@@ -4,7 +4,7 @@ import { named } from '../../lib/openapi/describe.js';
 import { isoTimestampString } from '../../utils/valibot.js';
 import { DisplayModeSchema } from '../display-mode.js';
 
-export const IndexFieldSchema = named(
+const IndexFieldSchema = named(
 	'IndexFieldSchema',
 	v.object({
 		name: v.string(),
@@ -135,7 +135,7 @@ const indexStatsEntries = {
 	maxTimestamp: v.nullable(v.number())
 };
 
-export const IndexStatsPointSchema = named(
+const IndexStatsPointSchema = named(
 	'IndexStatsPointSchema',
 	v.object({ capturedAt: isoTimestampString, ...indexStatsEntries })
 );
@@ -157,7 +157,7 @@ export const LogSearchResponse = named(
 	})
 );
 
-export const HistogramBucketSchema = named(
+const HistogramBucketSchema = named(
 	'HistogramBucketSchema',
 	v.object({
 		key: v.number(),
@@ -173,7 +173,7 @@ export const HistogramResponse = named(
 	v.object({ buckets: v.array(HistogramBucketSchema) })
 );
 
-export const FieldValueEntrySchema = named(
+const FieldValueEntrySchema = named(
 	'FieldValueEntrySchema',
 	v.object({ value: v.string(), count: v.number() })
 );

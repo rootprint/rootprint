@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 
-export const toNum = v.pipe(v.string(), v.decimal(), v.transform(Number), v.number());
+const toNum = v.pipe(v.string(), v.decimal(), v.transform(Number), v.number());
 
 export const intParam = ({
 	min,

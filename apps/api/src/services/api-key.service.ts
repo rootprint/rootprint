@@ -11,7 +11,7 @@ import type { Db } from '../lib/db.js';
 import { config } from '../config.js';
 // apiKey = the custom ingest-key table, not Better Auth's own apikey table.
 import { apiKey } from '../db/schema.js';
-import type { CreateApiKeyInput } from '../types.js';
+import type { CreateApiKeyInput } from '../schemas/api-keys.js';
 import type { ApiKeySummary, ApiKeyValue } from '../schemas/responses/api-keys.js';
 import { badRequest, internal, notFound, withUniqueViolation } from '../utils/http-error.js';
 
@@ -21,7 +21,7 @@ export type VerifiedApiKey = {
 	indexId: string;
 };
 
-export type VerifyApiKeyResult = { status: 'ok'; key: VerifiedApiKey } | { status: 'not-found' };
+type VerifyApiKeyResult = { status: 'ok'; key: VerifiedApiKey } | { status: 'not-found' };
 
 function generateApiKey(): string {
 	return `${INGEST_PREFIX}${randomBytes(API_KEY_RANDOM_BYTES).toString('hex')}`;
@@ -85,7 +85,7 @@ function toApiKeySummary(
 }
 
 export async function listApiKeys(db: Db): Promise<ApiKeySummary[]> {
-	const base = db
+	const rows = await db
 		.select({
 			id: apiKey.id,
 			name: apiKey.name,
@@ -95,8 +95,8 @@ export async function listApiKeys(db: Db): Promise<ApiKeySummary[]> {
 			createdAt: apiKey.createdAt,
 			createdByUserId: apiKey.createdByUserId
 		})
-		.from(apiKey);
-	const rows = await base.orderBy(desc(apiKey.createdAt));
+		.from(apiKey)
+		.orderBy(desc(apiKey.createdAt));
 	return rows.map((row) => toApiKeySummary(row, row.tokenPrefix));
 }
 
@@ -129,6 +129,16 @@ export async function createApiKey(
 		summary: toApiKeySummary(row, row.token.slice(0, API_KEY_DISPLAY_PREFIX_LENGTH)),
 		token
 	};
+}
+
+/** Log ingest would write log documents into the span store through a key anchored to it. */
+export function assertLogKey(key: VerifiedApiKey): void {
+	if (key.indexId === config.traceIndexId) {
+		throw badRequest(
+			'This key targets the span store. Send spans to POST /v1/traces instead.',
+			'INDEX_IS_TRACE_INDEX'
+		);
+	}
 }
 
 export async function getApiKeyValue(db: Db, id: number): Promise<ApiKeyValue> {

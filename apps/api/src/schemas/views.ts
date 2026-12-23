@@ -14,17 +14,14 @@ export const createViewSchema = v.object({
 	timeRange: v.optional(v.nullable(TimeRangeSchema))
 });
 
+export type CreateViewInput = v.InferOutput<typeof createViewSchema>;
+
 export const patchViewSchema = v.pipe(
-	v.object({
-		name: v.optional(v.pipe(v.string(), v.minLength(1), v.maxLength(200))),
-		query: v.optional(v.string()),
-		filters: v.optional(v.array(FilterSchema)),
-		sortDirection: v.optional(SortDirectionSchema),
-		columns: v.optional(v.nullable(v.array(v.string()))),
-		timeRange: v.optional(v.nullable(TimeRangeSchema))
-	}),
+	v.partial(createViewSchema),
 	v.check((b) => Object.keys(b).length > 0, 'at least one field is required')
 );
+
+export type PatchViewInput = v.InferOutput<typeof patchViewSchema>;
 
 export const viewItemParamsSchema = v.object({
 	...IndexIdParams.entries,

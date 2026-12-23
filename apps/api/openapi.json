@@ -15922,6 +15922,15 @@
 				"operationId": "getApiTracesExploreOverview",
 				"parameters": [
 					{
+						"in": "query",
+						"name": "service",
+						"schema": {
+							"maxLength": 200,
+							"minLength": 1,
+							"type": "string"
+						}
+					},
+					{
 						"description": "Unix timestamp in seconds",
 						"in": "query",
 						"name": "startTs",
@@ -15941,15 +15950,6 @@
 							"minimum": 0,
 							"pattern": "^\\d+$",
 							"type": "integer"
-						}
-					},
-					{
-						"in": "query",
-						"name": "service",
-						"schema": {
-							"maxLength": 200,
-							"minLength": 1,
-							"type": "string"
 						}
 					},
 					{
@@ -16069,6 +16069,15 @@
 				"operationId": "getApiTracesExploreSpans",
 				"parameters": [
 					{
+						"in": "query",
+						"name": "service",
+						"schema": {
+							"maxLength": 200,
+							"minLength": 1,
+							"type": "string"
+						}
+					},
+					{
 						"description": "Unix timestamp in seconds",
 						"in": "query",
 						"name": "startTs",
@@ -16088,15 +16097,6 @@
 							"minimum": 0,
 							"pattern": "^\\d+$",
 							"type": "integer"
-						}
-					},
-					{
-						"in": "query",
-						"name": "service",
-						"schema": {
-							"maxLength": 200,
-							"minLength": 1,
-							"type": "string"
 						}
 					},
 					{

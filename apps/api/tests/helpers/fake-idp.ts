@@ -3,8 +3,8 @@ import { Hono } from 'hono';
 
 import { createSigner, sha256b64url } from './jwt.js';
 
-export type IdpUser = { sub: string; email: string | null; name: string; email_verified: boolean };
-export type TokenRequest = { auth: 'basic' | 'post'; clientId: string | null; pkceOk: boolean };
+type IdpUser = { sub: string; email: string | null; name: string; email_verified: boolean };
+type TokenRequest = { auth: 'basic' | 'post'; clientId: string | null; pkceOk: boolean };
 
 export type FakeIdp = {
 	issuer: string;

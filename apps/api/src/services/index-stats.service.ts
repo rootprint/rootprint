@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, lt } from 'drizzle-orm';
 import { QuickwitError, type IndexStats, type QuickwitClient } from '@rootprint-io/quickwit-js';
 
 import { config } from '../config.js';
@@ -10,7 +10,7 @@ import type { IndexDescribe, IndexStatsPoint } from '../schemas/responses/indexe
 import { listIndexIds } from './quickwit-index.service.js';
 import { pruneSearchAudit } from './search-audit.service.js';
 
-export type LatestIndexSnapshot = IndexStatsPoint & { indexId: string };
+type LatestIndexSnapshot = IndexStatsPoint & { indexId: string };
 
 const INDEX_STATS_INTERVAL_MS = 60 * 60 * 1000; // 1 hour
 const INDEX_STATS_CONCURRENCY = 8;
@@ -19,9 +19,9 @@ type SnapshotInsert = typeof indexStatsSnapshot.$inferInsert;
 
 async function captureSnapshots(
 	db: Db,
-	qw: QuickwitClient,
-	now = new Date()
+	qw: QuickwitClient
 ): Promise<{ captured: number; failed: number }> {
+	const capturedAt = new Date();
 	const indexIds = await listIndexIds(qw);
 	if (indexIds.length === 0) {
 		return { captured: 0, failed: 0 };
@@ -46,7 +46,7 @@ async function captureSnapshots(
 
 		for (const { indexId, stats, err } of results) {
 			if (stats) {
-				rows.push({ indexId, capturedAt: now, ...toIndexDescribe(stats) });
+				rows.push({ indexId, capturedAt, ...toIndexDescribe(stats) });
 			} else {
 				failed += 1;
 				const code = err instanceof QuickwitError ? err.code : 'UNKNOWN';
@@ -98,6 +98,16 @@ export function startStatsCollector(db: Db, qw: QuickwitClient): void {
 	void tick();
 }
 
+const pointColumns = {
+	capturedAt: indexStatsSnapshot.capturedAt,
+	numDocs: indexStatsSnapshot.numDocs,
+	sizeBytes: indexStatsSnapshot.sizeBytes,
+	uncompressedBytes: indexStatsSnapshot.uncompressedBytes,
+	numSplits: indexStatsSnapshot.numSplits,
+	minTimestamp: indexStatsSnapshot.minTimestamp,
+	maxTimestamp: indexStatsSnapshot.maxTimestamp
+};
+
 export async function getStatsHistory(
 	db: Db,
 	indexId: string,
@@ -112,15 +122,7 @@ export async function getStatsHistory(
 	}
 
 	const rows = await db
-		.select({
-			capturedAt: indexStatsSnapshot.capturedAt,
-			numDocs: indexStatsSnapshot.numDocs,
-			sizeBytes: indexStatsSnapshot.sizeBytes,
-			uncompressedBytes: indexStatsSnapshot.uncompressedBytes,
-			numSplits: indexStatsSnapshot.numSplits,
-			minTimestamp: indexStatsSnapshot.minTimestamp,
-			maxTimestamp: indexStatsSnapshot.maxTimestamp
-		})
+		.select(pointColumns)
 		.from(indexStatsSnapshot)
 		.where(and(...conditions))
 		.orderBy(asc(indexStatsSnapshot.capturedAt))
@@ -129,33 +131,14 @@ export async function getStatsHistory(
 }
 
 export async function getLatestSnapshotsByIndex(db: Db): Promise<LatestIndexSnapshot[]> {
-	const result = await db.execute<{
-		index_id: string;
-		captured_at: Date | string;
-		num_docs: string | number;
-		size_bytes: string | number;
-		uncompressed_bytes: string | number;
-		num_splits: number;
-		min_timestamp: string | number | null;
-		max_timestamp: string | number | null;
-	}>(sql`
-		SELECT DISTINCT ON (index_id)
-			index_id, captured_at, num_docs, size_bytes,
-			uncompressed_bytes, num_splits, min_timestamp, max_timestamp
-		FROM index_stats_snapshot
-		ORDER BY index_id, captured_at DESC
-	`);
-
-	return result.rows.map((r) => ({
-		indexId: r.index_id,
-		capturedAt: new Date(r.captured_at).toISOString(),
-		numDocs: Number(r.num_docs),
-		sizeBytes: Number(r.size_bytes),
-		uncompressedBytes: Number(r.uncompressed_bytes),
-		numSplits: r.num_splits,
-		minTimestamp: r.min_timestamp === null ? null : Number(r.min_timestamp),
-		maxTimestamp: r.max_timestamp === null ? null : Number(r.max_timestamp)
-	}));
+	const rows = await db
+		.selectDistinctOn([indexStatsSnapshot.indexId], {
+			indexId: indexStatsSnapshot.indexId,
+			...pointColumns
+		})
+		.from(indexStatsSnapshot)
+		.orderBy(indexStatsSnapshot.indexId, desc(indexStatsSnapshot.capturedAt));
+	return rows.map((r) => ({ ...r, capturedAt: r.capturedAt.toISOString() }));
 }
 
 function toIndexDescribe(d: IndexStats): IndexDescribe {

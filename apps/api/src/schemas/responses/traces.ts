@@ -6,7 +6,7 @@ const TraceAttributesSchema = v.record(v.string(), v.string());
 
 export const TelemetryStatusSchema = v.picklist(['available', 'span_store_missing']);
 
-export const SpanEventSchema = named(
+const SpanEventSchema = named(
 	'SpanEvent',
 	v.object({
 		name: v.string(),
@@ -47,7 +47,7 @@ export const TraceResponseSchema = named(
 	})
 );
 
-export const ExploreSpanRowSchema = named(
+const ExploreSpanRowSchema = named(
 	'ExploreSpanRow',
 	v.object({
 		traceId: v.string(),
@@ -73,17 +73,17 @@ const latencyPercentiles = {
 	p99: v.nullable(v.number())
 };
 
-export const ExploreBucketSchema = named(
+const ExploreBucketSchema = named(
 	'ExploreBucket',
 	v.object({ keyMs: v.number(), spans: v.number(), errors: v.number(), ...latencyPercentiles })
 );
 
-export const ExploreSummarySchema = named(
+const ExploreSummarySchema = named(
 	'ExploreSummary',
 	v.object({ spans: v.number(), errors: v.number(), ...latencyPercentiles })
 );
 
-export const ExploreOperationSchema = named(
+const ExploreOperationSchema = named(
 	'ExploreOperation',
 	v.object({
 		operation: v.string(),
@@ -113,7 +113,5 @@ export const ExploreOverviewResponseSchema = named(
 export type ExploreSpanRow = v.InferOutput<typeof ExploreSpanRowSchema>;
 
 export type ExploreSpansResponse = v.InferOutput<typeof ExploreSpansResponseSchema>;
-
-export type ExploreOperation = v.InferOutput<typeof ExploreOperationSchema>;
 
 export type ExploreOverviewResponse = v.InferOutput<typeof ExploreOverviewResponseSchema>;

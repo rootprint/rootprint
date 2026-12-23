@@ -1,12 +1,22 @@
 import type { BucketAggregationResult, QuickwitClient } from '@rootprint-io/quickwit-js';
 import { AggregationBuilder } from '@rootprint-io/quickwit-js';
 
-import type { FieldValuesBulkQueryInput, HistogramQueryInput } from '../schemas/indexes.js';
+import type {
+	FieldValuesBulkQueryInput,
+	FieldValuesQueryInput,
+	HistogramQueryInput
+} from '../schemas/indexes.js';
 import type { SearchQueryInput } from '../schemas/search.js';
 import { FIELD_VALUES_DEFAULT, FIELD_VALUES_MAX } from '../constants.js';
-import { requestSignal, toQuickwitTimestamp } from '../lib/quickwit/client.js';
+import { requestSignal, searchRange } from '../lib/quickwit/client.js';
 import { composeQuery } from '../lib/quickwit/query.js';
-import { asBuckets, termsAgg } from '../lib/quickwit/aggregations.js';
+import {
+	asBuckets,
+	bucketAgg,
+	bucketsOf,
+	isTruncated,
+	termsAgg
+} from '../lib/quickwit/aggregations.js';
 import { translateQuickwitError } from '../lib/quickwit/errors.js';
 import type { Filter } from '../types.js';
 import type {
@@ -17,10 +27,6 @@ import type {
 	LogSearchResponse
 } from '../schemas/responses/indexes.js';
 import type { IndexConfig } from './index.service.js';
-
-function isTruncated(agg: BucketAggregationResult | undefined): boolean {
-	return (agg?.sum_other_doc_count ?? 0) > 0;
-}
 
 /**
  * Terms buckets to field-value entries, dropping empty-string keys; a path stored as both number
@@ -39,13 +45,6 @@ function bucketsToEntries(agg: BucketAggregationResult | undefined): FieldValueE
 		.toSorted((a, b) => b.count - a.count);
 }
 
-type FieldValuesParams = {
-	query?: string;
-	startTs?: number;
-	endTs?: number;
-	limit?: number;
-};
-
 export async function searchLogs(
 	qw: QuickwitClient,
 	indexConfig: IndexConfig,
@@ -58,7 +57,7 @@ export async function searchLogs(
 		.offset(q.offset ?? 0)
 		.sortBy(indexConfig.timestampField, q.sortOrder ?? 'desc')
 		.countAll(q.countAll ?? false)
-		.timeRange(toQuickwitTimestamp(q.startTs), toQuickwitTimestamp(q.endTs));
+		.timeRange(...searchRange(q));
 	const response = await idx
 		.search(builder, { signal: requestSignal() })
 		.catch(translateQuickwitError);
@@ -75,7 +74,7 @@ export async function histogramLogs(
 	indexConfig: IndexConfig,
 	params: HistogramQueryInput
 ): Promise<HistogramResponse> {
-	const { q: query = '*', startTs, endTs, interval } = params;
+	const { q: query = '*', interval } = params;
 	const idx = qw.index(indexConfig.indexId);
 	const histogramOptions = indexConfig.levelField
 		? { aggs: { levels: AggregationBuilder.terms(indexConfig.levelField, { size: 16 }) } }
@@ -87,11 +86,10 @@ export async function histogramLogs(
 			'histogram',
 			AggregationBuilder.dateHistogram(indexConfig.timestampField, interval, histogramOptions)
 		)
-		.timeRange(toQuickwitTimestamp(startTs), toQuickwitTimestamp(endTs));
+		.timeRange(...searchRange(params));
 	const response = await idx.search(builder, { signal: requestSignal() });
-	const agg = response.aggregations?.['histogram'] as BucketAggregationResult | undefined;
 	return {
-		buckets: asBuckets(agg).map((b) => {
+		buckets: bucketsOf(response, 'histogram').map((b) => {
 			const levelsAgg = (b as { levels?: BucketAggregationResult }).levels;
 			const levels: Record<string, number> = {};
 			for (const lb of asBuckets(levelsAgg)) {
@@ -112,17 +110,17 @@ export async function fieldValues(
 	qw: QuickwitClient,
 	indexConfig: IndexConfig,
 	field: string,
-	params: FieldValuesParams
+	params: FieldValuesQueryInput
 ): Promise<FieldValuesResponse> {
-	const { query = '*', startTs, endTs, limit = FIELD_VALUES_DEFAULT } = params;
+	const { q: query = '*', limit = FIELD_VALUES_DEFAULT } = params;
 	const idx = qw.index(indexConfig.indexId);
 	const builder = idx
 		.query(query)
 		.limit(0)
 		.agg('values', termsAgg(field, limit))
-		.timeRange(toQuickwitTimestamp(startTs), toQuickwitTimestamp(endTs));
+		.timeRange(...searchRange(params));
 	const response = await idx.search(builder, { signal: requestSignal() });
-	const agg = response.aggregations?.['values'] as BucketAggregationResult | undefined;
+	const agg = bucketAgg(response, 'values');
 	return {
 		values: bucketsToEntries(agg),
 		truncated: isTruncated(agg)
@@ -152,14 +150,7 @@ export async function fieldValuesBulk(
 	indexConfig: IndexConfig,
 	params: FieldValuesBulkQueryInput
 ): Promise<FieldValuesBulkResponse> {
-	const {
-		fields,
-		q: query = '',
-		filters = [],
-		startTs,
-		endTs,
-		limit = FIELD_VALUES_DEFAULT
-	} = params;
+	const { fields, q: query = '', filters = [], limit = FIELD_VALUES_DEFAULT } = params;
 	const groups = groupFieldsForBulk(fields, filters);
 	const idx = qw.index(indexConfig.indexId);
 	// Split across the whole request, not per search: filtered fields each run their own search.
@@ -171,7 +162,7 @@ export async function fieldValuesBulk(
 			const builder = idx
 				.query(composed)
 				.limit(0)
-				.timeRange(toQuickwitTimestamp(startTs), toQuickwitTimestamp(endTs));
+				.timeRange(...searchRange(params));
 			for (const field of group.fields) {
 				builder.agg(field, termsAgg(field, size));
 			}
@@ -184,7 +175,7 @@ export async function fieldValuesBulk(
 	const truncated: Record<string, boolean> = {};
 	for (const { group, response } of groupResults) {
 		for (const field of group.fields) {
-			const agg = response.aggregations?.[field] as BucketAggregationResult | undefined;
+			const agg = bucketAgg(response, field);
 			values[field] = bucketsToEntries(agg);
 			truncated[field] = isTruncated(agg);
 		}

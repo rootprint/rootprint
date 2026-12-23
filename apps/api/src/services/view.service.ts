@@ -2,7 +2,8 @@ import { and, desc, eq } from 'drizzle-orm';
 
 import type { Db } from '../lib/db.js';
 import { view } from '../db/schema.js';
-import type { Filter, SavedView, SortDirection, TimeRange } from '../types.js';
+import type { CreateViewInput, PatchViewInput } from '../schemas/views.js';
+import type { SavedView } from '../types.js';
 import { internal, notFound, withUniqueViolation } from '../utils/http-error.js';
 
 type ViewRow = typeof view.$inferSelect;
@@ -37,15 +38,7 @@ export async function listViews(db: Db, userId: string, indexId: string): Promis
 export async function createView(
 	db: Db,
 	userId: string,
-	input: {
-		indexId: string;
-		name: string;
-		query: string;
-		filters?: Filter[];
-		sortDirection?: SortDirection;
-		columns?: string[] | null;
-		timeRange?: TimeRange | null;
-	}
+	input: CreateViewInput & { indexId: string }
 ): Promise<SavedView> {
 	// Omitted optional fields fall back to the column defaults in db/schema.ts.
 	const [row] = await withUniqueViolation(NAME_TAKEN_MSG, NAME_TAKEN_CODE, () =>
@@ -63,14 +56,7 @@ export async function updateOwnedView(
 	userId: string,
 	id: number,
 	indexId: string,
-	patch: {
-		name?: string;
-		query?: string;
-		filters?: Filter[];
-		sortDirection?: SortDirection;
-		columns?: string[] | null;
-		timeRange?: TimeRange | null;
-	}
+	patch: PatchViewInput
 ): Promise<SavedView> {
 	// Callers guarantee at least one field; drizzle's .set() drops undefined keys.
 	const [row] = await withUniqueViolation(NAME_TAKEN_MSG, NAME_TAKEN_CODE, () =>

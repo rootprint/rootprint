@@ -5,25 +5,23 @@ import { userPreference } from '../db/schema.js';
 import type { Preferences } from '../types.js';
 import { internal } from '../utils/http-error.js';
 
+const preferenceColumns = {
+	displayFields: userPreference.displayFields,
+	lineWrap: userPreference.lineWrap,
+	displayMode: userPreference.displayMode
+};
+
 export async function getPreferences(
 	db: Db,
 	userId: string,
 	indexId: string
 ): Promise<Preferences> {
 	const [row] = await db
-		.select({
-			displayFields: userPreference.displayFields,
-			lineWrap: userPreference.lineWrap,
-			displayMode: userPreference.displayMode
-		})
+		.select(preferenceColumns)
 		.from(userPreference)
 		.where(and(eq(userPreference.userId, userId), eq(userPreference.indexId, indexId)))
 		.limit(1);
-	return {
-		displayFields: row?.displayFields ?? null,
-		lineWrap: row?.lineWrap ?? false,
-		displayMode: row?.displayMode ?? 'table'
-	};
+	return row ?? { displayFields: null, lineWrap: false, displayMode: 'table' };
 }
 
 export async function putPreferences(
@@ -45,15 +43,7 @@ export async function putPreferences(
 			target: [userPreference.userId, userPreference.indexId],
 			set: { ...values, updatedAt: new Date() }
 		})
-		.returning({
-			displayFields: userPreference.displayFields,
-			lineWrap: userPreference.lineWrap,
-			displayMode: userPreference.displayMode
-		});
+		.returning(preferenceColumns);
 	if (!row) throw internal('Failed to save preferences');
-	return {
-		displayFields: row.displayFields ?? null,
-		lineWrap: row.lineWrap,
-		displayMode: row.displayMode
-	};
+	return row;
 }

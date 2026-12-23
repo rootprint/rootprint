@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 
 import type { AuthedEnv } from '../env.js';
-import { describe, validator } from '../lib/openapi/describe.js';
+import { describe, READ_SECURITY, validator } from '../lib/openapi/describe.js';
 import { readLimiter } from '../middleware/rate-limit.js';
 import { LOGS_READ, requireUserOrPersonalKey } from '../middleware/require-user-or-personal-key.js';
 import { ServiceErrorsQuery, ServiceHealthQuery } from '../schemas/services.js';
@@ -20,7 +20,7 @@ export const servicesRouter = new Hono<AuthedEnv>()
 			tag: 'Services',
 			summary: 'Get service health panels',
 			ok: ServiceHealthResponseSchema,
-			security: [{ personalBearer: [] }, { cookieAuth: [] }],
+			security: READ_SECURITY,
 			errors: [429]
 		}),
 		validator('query', ServiceHealthQuery),
@@ -32,7 +32,7 @@ export const servicesRouter = new Hono<AuthedEnv>()
 			tag: 'Services',
 			summary: 'List failing spans',
 			ok: ServiceErrorsResponseSchema,
-			security: [{ personalBearer: [] }, { cookieAuth: [] }],
+			security: READ_SECURITY,
 			errors: [429]
 		}),
 		validator('query', ServiceErrorsQuery),

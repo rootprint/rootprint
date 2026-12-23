@@ -3,11 +3,16 @@ import type {
 	AggregationBucket,
 	BucketAggregationResult,
 	PercentilesAggregationResult,
-	SearchResponse
+	SearchResponse,
+	TermsOptions
 } from '@rootprint-io/quickwit-js';
 
-export function termsAgg(field: string, size: number) {
-	return AggregationBuilder.terms(field, { size, shardSize: size });
+export function termsAgg(
+	field: string,
+	size: number,
+	options?: Pick<TermsOptions, 'order' | 'aggs'>
+) {
+	return AggregationBuilder.terms(field, { size, shardSize: size, ...options });
 }
 
 /** Quickwit returns buckets as an array, or as an object when the aggregation is `keyed`. */
@@ -17,8 +22,22 @@ export function asBuckets(agg: BucketAggregationResult | undefined): Aggregation
 	return Array.isArray(buckets) ? buckets : Object.values(buckets);
 }
 
+export const bucketAgg = (response: SearchResponse | undefined, name: string) =>
+	response?.aggregations?.[name] as BucketAggregationResult | undefined;
+
 export const bucketsOf = (response: SearchResponse | undefined, name: string) =>
-	asBuckets(response?.aggregations?.[name] as BucketAggregationResult | undefined);
+	asBuckets(bucketAgg(response, name));
+
+/** Buckets of an aggregation nested in `bucket`. */
+export const subBuckets = (bucket: AggregationBucket | undefined, name: string) =>
+	asBuckets(bucket?.[name] as BucketAggregationResult | undefined);
+
+export const bucketNames = (buckets: AggregationBucket[]): string[] =>
+	buckets.map((bucket) => String(bucket.key)).filter((name) => name !== '');
+
+/** Whether the terms aggregation left values out. */
+export const isTruncated = (agg: BucketAggregationResult | undefined): boolean =>
+	(agg?.sum_other_doc_count ?? 0) > 0;
 
 export const P50 = '50.0';
 export const P95 = '95.0';
@@ -39,10 +58,12 @@ export const percentile = (bucket: AggregationBucket, percent: string): number |
 	);
 
 export const summaryPercentile = (
-	result: PercentilesAggregationResult | undefined,
+	response: SearchResponse,
+	name: string,
 	percent: string
 ): number | null => {
-	const values = result?.values;
+	const values = (response.aggregations?.[name] as PercentilesAggregationResult | undefined)
+		?.values;
 	if (values === undefined || Array.isArray(values)) return null;
 	return unfloor(finite(values[percent]));
 };

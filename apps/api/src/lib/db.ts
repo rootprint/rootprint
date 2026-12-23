@@ -24,7 +24,7 @@ export async function connectDb(): Promise<void> {
 		} catch (err) {
 			lastError = err;
 			if (attempt < CONNECT_RETRY_COUNT) {
-				await new Promise<void>((r) => setTimeout(r, CONNECT_RETRY_DELAY_MS));
+				await Bun.sleep(CONNECT_RETRY_DELAY_MS);
 			}
 		}
 	}

@@ -28,7 +28,7 @@ export const requireUser: MiddlewareHandler<AppEnv> = async (c, next) => {
 	try {
 		session = await auth().api.getSession({ headers: c.req.raw.headers });
 	} catch (err) {
-		throw internal('Session validation failed', undefined, err);
+		throw internal('Session validation failed', err);
 	}
 	if (!session) {
 		if (extractBearerToken(c.req.header('authorization'))) {

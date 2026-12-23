@@ -4,7 +4,7 @@ import { SPAN_KINDS } from '../../constants.js';
 import { named } from '../../lib/openapi/describe.js';
 import { TelemetryStatusSchema } from './traces.js';
 
-export const ServiceHealthBucketSchema = named(
+const ServiceHealthBucketSchema = named(
 	'ServiceHealthBucket',
 	v.object({
 		keyMs: v.number(),
@@ -16,7 +16,7 @@ export const ServiceHealthBucketSchema = named(
 	})
 );
 
-export const ServiceHealthEndpointSchema = named(
+const ServiceHealthEndpointSchema = named(
 	'ServiceHealthEndpoint',
 	v.object({
 		/** Unique across the whole list — service included — so clients can key rows on it alone. */
@@ -36,7 +36,7 @@ export const ServiceHealthEndpointSchema = named(
 	})
 );
 
-export const ServiceHealthServiceRowSchema = named(
+const ServiceHealthServiceRowSchema = named(
 	'ServiceHealthServiceRow',
 	v.object({
 		name: v.string(),
@@ -47,7 +47,7 @@ export const ServiceHealthServiceRowSchema = named(
 	})
 );
 
-export const ServiceHealthFailingOperationSchema = named(
+const ServiceHealthFailingOperationSchema = named(
 	'ServiceHealthFailingOperation',
 	v.object({
 		name: v.string(),
@@ -55,7 +55,7 @@ export const ServiceHealthFailingOperationSchema = named(
 	})
 );
 
-export const ServiceErrorRowSchema = named(
+const ServiceErrorRowSchema = named(
 	'ServiceErrorRow',
 	v.object({
 		traceId: v.string(),
@@ -71,7 +71,7 @@ export const ServiceErrorRowSchema = named(
 	})
 );
 
-export const ServiceHealthDependencySchema = named(
+const ServiceHealthDependencySchema = named(
 	'ServiceHealthDependency',
 	v.object({
 		name: v.string(),
@@ -83,7 +83,7 @@ export const ServiceHealthDependencySchema = named(
 	})
 );
 
-export const ServiceLatencySchema = named(
+const ServiceLatencySchema = named(
 	'ServiceLatency',
 	v.object({
 		name: v.string(),
@@ -92,7 +92,7 @@ export const ServiceLatencySchema = named(
 	})
 );
 
-export const ServiceHealthSummarySchema = named(
+const ServiceHealthSummarySchema = named(
 	'ServiceHealthSummary',
 	v.object({
 		requests: v.number(),

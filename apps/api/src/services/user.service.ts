@@ -3,6 +3,7 @@ import { and, eq } from 'drizzle-orm';
 
 import type { UserRole } from '../types.js';
 import type { User } from '../schemas/responses/users.js';
+import type { CreateUserInput } from '../schemas/users.js';
 
 import { config } from '../config.js';
 import { authConfig } from '../lib/auth.js';
@@ -15,9 +16,10 @@ const buildInviteUrl = (token: string) => `${config.origin}/auth/setup?token=${t
 
 const humanUser = (userId: string) => and(eq(user.id, userId), eq(user.isServiceAccount, false));
 
-type InviteInfo = { url: string; expiresAt: Date };
-
-function toUser(u: typeof user.$inferSelect, invite: InviteInfo | undefined): User {
+function toUser(
+	u: typeof user.$inferSelect,
+	invite: typeof inviteToken.$inferSelect | undefined
+): User {
 	const status = !invite
 		? 'active'
 		: invite.expiresAt.getTime() < Date.now()
@@ -32,7 +34,7 @@ function toUser(u: typeof user.$inferSelect, invite: InviteInfo | undefined): Us
 		lastActive: u.lastActive?.toISOString() ?? null,
 		createdAt: u.createdAt.toISOString(),
 		status,
-		inviteUrl: invite?.url ?? null,
+		inviteUrl: invite ? buildInviteUrl(invite.token) : null,
 		inviteExpiresAt: invite?.expiresAt.toISOString() ?? null
 	};
 }
@@ -43,9 +45,7 @@ export async function listUsers(db: Db): Promise<User[]> {
 		db.select().from(inviteToken)
 	]);
 
-	const inviteMap = new Map(
-		invites.map((inv) => [inv.userId, { url: buildInviteUrl(inv.token), expiresAt: inv.expiresAt }])
-	);
+	const inviteMap = new Map(invites.map((invite) => [invite.userId, invite]));
 
 	return users.map((u) => toUser(u, inviteMap.get(u.id)));
 }
@@ -54,15 +54,11 @@ export async function getUser(db: Db, userId: string): Promise<User> {
 	const [u] = await db.select().from(user).where(humanUser(userId)).limit(1);
 	if (!u) throw notFound('User not found');
 
-	const invites = await db
+	const [invite] = await db
 		.select()
 		.from(inviteToken)
 		.where(eq(inviteToken.userId, userId))
 		.limit(1);
-
-	const invite = invites[0]
-		? { url: buildInviteUrl(invites[0].token), expiresAt: invites[0].expiresAt }
-		: undefined;
 
 	return toUser(u, invite);
 }
@@ -72,10 +68,7 @@ async function ensureHumanUser(db: Db | Tx, userId: string): Promise<void> {
 	if (!row) throw notFound('User not found');
 }
 
-export async function createUser(
-	db: Db,
-	data: { email: string; name: string; role: UserRole }
-): Promise<{ inviteUrl: string }> {
+export async function createUser(db: Db, data: CreateUserInput): Promise<{ inviteUrl: string }> {
 	const userId = generateId();
 
 	const token = await withUniqueViolation('Email already in use', 'CONFLICT', () =>

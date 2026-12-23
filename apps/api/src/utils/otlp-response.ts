@@ -5,12 +5,9 @@ import { Code } from '../gen/google/rpc/code_pb.js';
 import { StatusSchema } from '../gen/google/rpc/status_pb.js';
 import { ExportLogsServiceResponseSchema } from '../gen/opentelemetry/proto/collector/logs/v1/logs_service_pb.js';
 import { HttpError } from './http-error.js';
+import { asRecord } from './record.js';
 
 export { Code };
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-	return typeof v === 'object' && v !== null;
-}
 
 /** prost serialises int64 as a JSON number; protobuf-JSON also permits a string. Accept both. */
 function toCount(v: unknown): number {
@@ -18,7 +15,7 @@ function toCount(v: unknown): number {
 	return typeof n === 'number' && Number.isFinite(n) && n > 0 ? Math.trunc(n) : 0;
 }
 
-export type PartialSuccess = { rejectedLogRecords: bigint; errorMessage: string };
+type PartialSuccess = { rejectedLogRecords: bigint; errorMessage: string };
 
 export function readPartialSuccess(
 	signal: 'logs' | 'traces',
@@ -27,16 +24,14 @@ export function readPartialSuccess(
 	const text = new TextDecoder().decode(bodyBytes).trim();
 	if (!text) return null;
 
-	let parsed: unknown;
+	let parsed: Record<string, unknown>;
 	try {
-		parsed = JSON.parse(text);
+		parsed = asRecord(JSON.parse(text));
 	} catch {
 		return null;
 	}
-	if (!isRecord(parsed)) return null;
 
-	const ps = parsed.partial_success ?? parsed.partialSuccess;
-	if (!isRecord(ps)) return null;
+	const ps = asRecord(parsed.partial_success ?? parsed.partialSuccess);
 
 	const rejectedRaw =
 		signal === 'traces'
@@ -79,7 +74,7 @@ export function otlpError(
 	return new Response(body, { status: httpStatus, headers });
 }
 
-export function unsupportedContentType(message: string): Response {
+function unsupportedContentType(message: string): Response {
 	const json = toJson(StatusSchema, create(StatusSchema, { code: Code.INVALID_ARGUMENT, message }));
 	return new Response(JSON.stringify(json), {
 		status: 415,

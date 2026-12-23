@@ -1,14 +1,8 @@
 import { AggregationBuilder } from '@rootprint-io/quickwit-js';
-import type {
-	AggregationBucket,
-	BucketAggregationResult,
-	PercentilesAggregationResult,
-	QuickwitClient,
-	SearchResponse
-} from '@rootprint-io/quickwit-js';
+import type { AggregationBucket, QuickwitClient, SearchResponse } from '@rootprint-io/quickwit-js';
 
 import { DEPENDENCY_SPANS, ERROR_HTTP_STATUS_CLAUSES, ERROR_KIND_CLAUSES } from '../constants.js';
-import { requestSignal, toQuickwitTimestamp } from '../lib/quickwit/client.js';
+import { requestSignal, searchRange } from '../lib/quickwit/client.js';
 import { escapeFilterValue } from '../lib/quickwit/query.js';
 import {
 	intervalSeconds,
@@ -28,17 +22,20 @@ import type {
 } from '../schemas/responses/services.js';
 import {
 	asBuckets,
+	bucketAgg,
+	bucketNames,
 	bucketsOf,
+	isTruncated,
 	metric,
 	P50,
 	P95,
 	percentile,
+	subBuckets,
 	summaryPercentile,
 	termsAgg,
 	unfloor
 } from '../lib/quickwit/aggregations.js';
 import {
-	asRecord,
 	asText,
 	DURATION_FIELD,
 	ENTRY_SPANS,
@@ -51,6 +48,7 @@ import {
 	SPAN_KIND_TAGS,
 	TIMESTAMP_FIELD
 } from '../lib/quickwit/span-store.js';
+import { asRecord } from '../utils/record.js';
 
 const HTTP_ROUTE_FIELD = 'span_attributes.http.route';
 const URL_PATH_FIELD = 'span_attributes.url.path';
@@ -75,7 +73,7 @@ function exceptionAttributes(events: unknown): Record<string, unknown> {
 	return {};
 }
 
-export function toErrorRow(hit: Record<string, unknown>): ServiceErrorRow | null {
+function toErrorRow(hit: Record<string, unknown>): ServiceErrorRow | null {
 	const traceId = asText(hit['trace_id'], '');
 	const spanId = asText(hit['span_id'], '');
 	if (traceId === '' || spanId === '') return null;
@@ -149,18 +147,14 @@ function endpointMetrics() {
 }
 
 function endpointAggregation(field: string) {
-	return AggregationBuilder.terms(field, {
-		size: ENDPOINT_CANDIDATE_LIMIT,
-		shardSize: ENDPOINT_CANDIDATE_LIMIT,
+	return termsAgg(field, ENDPOINT_CANDIDATE_LIMIT, {
 		order: { total: 'desc' },
 		aggs:
 			field === NAME_FIELD
 				? endpointMetrics()
 				: {
 						total: AggregationBuilder.sum(DURATION_FIELD),
-						names: AggregationBuilder.terms(NAME_FIELD, {
-							size: NAMES_PER_ENDPOINT_LIMIT,
-							shardSize: NAMES_PER_ENDPOINT_LIMIT,
+						names: termsAgg(NAME_FIELD, NAMES_PER_ENDPOINT_LIMIT, {
 							order: { total: 'desc' },
 							aggs: endpointMetrics()
 						})
@@ -215,7 +209,7 @@ function endpointRows(
 		const value = String(endpoint.key);
 		return field === NAME_FIELD
 			? [endpointRow(service, field, value, value, endpoint, errorCounts)]
-			: asBuckets(endpoint['names'] as BucketAggregationResult | undefined).map((name) =>
+			: subBuckets(endpoint, 'names').map((name) =>
 					endpointRow(service, field, value, String(name.key), name, errorCounts)
 				);
 	});
@@ -276,9 +270,7 @@ function dependenciesOf(calls: AggregationBucket[]): ServiceHealthDependency[] {
 	return calls
 		.map((bucket) => ({
 			name: String(bucket.key),
-			peers: asBuckets(bucket['peers'] as BucketAggregationResult | undefined)
-				.map((peer) => String(peer.key))
-				.filter((peer) => peer !== ''),
+			peers: bucketNames(subBuckets(bucket, 'peers')),
 			calls: bucket.doc_count,
 			totalMillis: metric(bucket, 'total') ?? 0,
 			p50: percentile(bucket, P50),
@@ -292,9 +284,7 @@ function serviceLatenciesOf(services: AggregationBucket[]): ServiceLatency[] {
 		.map((bucket) => ({
 			name: String(bucket.key),
 			// `extendedBounds` makes every service share one grid, returned once as `latencyKeysMs`.
-			p95: asBuckets(bucket['time'] as BucketAggregationResult | undefined).map((timeBucket) =>
-				percentile(timeBucket, P95)
-			)
+			p95: subBuckets(bucket, 'time').map((timeBucket) => percentile(timeBucket, P95))
 		}))
 		.filter((service) => service.name !== '');
 }
@@ -329,13 +319,13 @@ export async function getServiceErrors(
 		.offset(params.offset)
 		.sortBy(TIMESTAMP_FIELD, 'desc')
 		.countAll(false)
-		.timeRange(toQuickwitTimestamp(params.startTs), toQuickwitTimestamp(params.endTs));
+		.timeRange(...searchRange(params));
 	const response = await idx
 		.search(builder, { signal: requestSignal() })
 		.catch(orEmptyStore(traceIndexId, 'service errors'));
 	if (response === null) return { rows: [], hasMore: false };
 	return {
-		rows: response.hits.map((hit) => toErrorRow(hit)).filter((row) => row !== null),
+		rows: response.hits.map(toErrorRow).filter((row) => row !== null),
 		hasMore: response.hits.length === params.limit
 	};
 }
@@ -350,7 +340,7 @@ export async function getServiceHealth(
 	const idx = qw.index(traceIndexId);
 	const scope = serviceHealthQuery(service);
 	const errorScope = `${scope} AND ${ERROR_SPANS}`;
-	const timeRange = [toQuickwitTimestamp(startTs), toQuickwitTimestamp(endTs)] as const;
+	const timeRange = searchRange(params);
 	const durations = {
 		pct: AggregationBuilder.percentiles(DURATION_FIELD, { percents: PERCENTS })
 	};
@@ -365,28 +355,17 @@ export async function getServiceHealth(
 		.limit(0)
 		.timeRange(...timeRange);
 	if (service === undefined) {
-		servicesQuery
-			.agg(
-				'services',
-				AggregationBuilder.terms(SERVICE_FIELD, {
-					size: SERVICE_LIMIT,
-					shardSize: SERVICE_LIMIT,
-					aggs: durations
-				})
-			)
-			.agg(
-				'service_time',
-				AggregationBuilder.terms(SERVICE_FIELD, {
-					size: SERVICE_CHART_LIMIT,
-					shardSize: SERVICE_CHART_LIMIT,
-					aggs: {
-						time: AggregationBuilder.dateHistogram(TIMESTAMP_FIELD, interval, {
-							...histogramBounds,
-							aggs: durations
-						})
-					}
-				})
-			);
+		servicesQuery.agg('services', termsAgg(SERVICE_FIELD, SERVICE_LIMIT, { aggs: durations })).agg(
+			'service_time',
+			termsAgg(SERVICE_FIELD, SERVICE_CHART_LIMIT, {
+				aggs: {
+					time: AggregationBuilder.dateHistogram(TIMESTAMP_FIELD, interval, {
+						...histogramBounds,
+						aggs: durations
+					})
+				}
+			})
+		);
 	} else {
 		servicesQuery.agg('services', termsAgg(SERVICE_FIELD, SERVICE_LIMIT));
 	}
@@ -409,10 +388,7 @@ export async function getServiceHealth(
 		)
 		.timeRange(...timeRange);
 	if (service !== undefined) {
-		totalsQuery.agg(
-			'summary',
-			AggregationBuilder.percentiles(DURATION_FIELD, { percents: PERCENTS })
-		);
+		totalsQuery.agg('summary', durations.pct);
 	}
 	const errorsQuery = idx
 		.query(errorScope)
@@ -440,13 +416,10 @@ export async function getServiceHealth(
 					.limit(0)
 					.agg(
 						'dependencies',
-						AggregationBuilder.terms(NAME_FIELD, {
-							size: DEPENDENCY_LIMIT,
-							shardSize: DEPENDENCY_LIMIT,
+						termsAgg(NAME_FIELD, DEPENDENCY_LIMIT, {
 							order: { total: 'desc' },
 							aggs: {
-								total: AggregationBuilder.sum(DURATION_FIELD),
-								pct: AggregationBuilder.percentiles(DURATION_FIELD, { percents: PERCENTS }),
+								...endpointMetrics(),
 								peers: termsAgg(PEER_FIELD, PEERS_PER_DEPENDENCY)
 							}
 						})
@@ -503,20 +476,17 @@ export async function getServiceHealth(
 		dependencyResponse,
 		allErrorsResponse
 	] = responses;
-	const servicesAgg = servicesResponse.aggregations?.['services'] as
-		BucketAggregationResult | undefined;
+	const servicesAgg = bucketAgg(servicesResponse, 'services');
 	const buckets = mergeTimeBuckets(
 		bucketsOf(totalsResponse, 'time'),
 		bucketsOf(errorsResponse, 'time')
 	);
-	const summaryPct = totalsResponse.aggregations?.['summary'] as
-		PercentilesAggregationResult | undefined;
 	const summary = {
 		requests: buckets.reduce((sum, bucket) => sum + bucket.requests, 0),
 		errors: buckets.reduce((sum, bucket) => sum + bucket.errors, 0),
 		errorSpans: allErrorsResponse.num_hits,
-		p50: summaryPercentile(summaryPct, P50),
-		p95: summaryPercentile(summaryPct, P95)
+		p50: summaryPercentile(totalsResponse, 'summary', P50),
+		p95: summaryPercentile(totalsResponse, 'summary', P95)
 	};
 	const serviceTimeBuckets = bucketsOf(servicesResponse, 'service_time');
 
@@ -534,16 +504,12 @@ export async function getServiceHealth(
 							p95: summary.p95
 						}
 					],
-		serviceNames: asBuckets(servicesAgg)
-			.map((entry) => String(entry.key))
-			.filter((name) => name !== ''),
-		servicesTruncated: (servicesAgg?.sum_other_doc_count ?? 0) > 0,
+		serviceNames: bucketNames(asBuckets(servicesAgg)),
+		servicesTruncated: isTruncated(servicesAgg),
 		intervalSeconds: intervalSec,
 		summary,
 		buckets,
-		latencyKeysMs: asBuckets(
-			serviceTimeBuckets[0]?.['time'] as BucketAggregationResult | undefined
-		).map((bucket) => Number(bucket.key)),
+		latencyKeysMs: subBuckets(serviceTimeBuckets[0], 'time').map((bucket) => Number(bucket.key)),
 		serviceLatencies: serviceLatenciesOf(serviceTimeBuckets),
 		endpoints:
 			service === undefined

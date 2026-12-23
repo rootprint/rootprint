@@ -3,7 +3,7 @@ import { resolver, type ResponsesWithResolver } from 'hono-openapi';
 
 // Mirrors the ApiErrorBody emitted by app.onError. Tagged with a `ref` so it is
 // hoisted into components.schemas and referenced once, not inlined per response.
-export const ApiErrorBody = v.pipe(
+const ApiErrorBody = v.pipe(
 	v.object({
 		error: v.object({
 			code: v.string(),

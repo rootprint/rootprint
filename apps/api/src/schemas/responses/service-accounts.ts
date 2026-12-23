@@ -3,7 +3,7 @@ import * as v from 'valibot';
 import { named } from '../../lib/openapi/describe.js';
 import { isoTimestampString } from '../../utils/valibot.js';
 
-export const ServiceAccountResponse = named(
+const ServiceAccountResponse = named(
 	'ServiceAccountResponse',
 	v.object({
 		id: v.string(),

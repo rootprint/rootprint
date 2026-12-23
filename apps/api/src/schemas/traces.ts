@@ -7,8 +7,8 @@ import {
 	MAX_EXPLORE_LIMIT,
 	MAX_EXPLORE_OFFSET
 } from '../constants.js';
-import { boolParam, EPOCH_SECONDS, intParam } from '../utils/valibot.js';
-import { intervalParam, withinBucketCap } from './services.js';
+import { boolParam, intParam } from '../utils/valibot.js';
+import { intervalParam, operationParam, spanScopeEntries, withinBucketCap } from './services.js';
 
 // Rejects the all-zeros id: OTLP writes it on logs that carry no trace context.
 const TRACE_ID_RE = /^(?!0{32}$)[0-9a-f]{32}$/;
@@ -30,10 +30,8 @@ export const TraceParams = v.object({
 const MAX_QUERY_CHARS = 2_000;
 
 const exploreFilterEntries = {
-	startTs: v.pipe(intParam({ min: 0, label: 'startTs' }), v.description(EPOCH_SECONDS)),
-	endTs: v.pipe(intParam({ min: 0, label: 'endTs' }), v.description(EPOCH_SECONDS)),
-	service: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(200))),
-	operation: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(500))),
+	...spanScopeEntries,
+	operation: operationParam,
 	minMs: v.optional(intParam({ min: 0, label: 'minMs' })),
 	maxMs: v.optional(intParam({ min: 1, label: 'maxMs' })),
 	status: v.optional(v.picklist(EXPLORE_STATUSES), 'all'),

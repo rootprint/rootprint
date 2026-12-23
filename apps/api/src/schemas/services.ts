@@ -32,11 +32,20 @@ export function withinBucketCap(rangeSeconds: number, interval: string): boolean
 	return rangeSeconds / intervalSeconds(interval) <= MAX_BUCKETS;
 }
 
+/** Window and service filter shared by the service and trace-explorer queries. */
+export const spanScopeEntries = {
+	service: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(200))),
+	startTs: v.pipe(intParam({ min: 0, label: 'startTs' }), v.description(EPOCH_SECONDS)),
+	endTs: v.pipe(intParam({ min: 0, label: 'endTs' }), v.description(EPOCH_SECONDS))
+};
+
+export const operationParam = v.optional(
+	v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(500))
+);
+
 export const ServiceHealthQuery = v.pipe(
 	v.object({
-		service: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(200))),
-		startTs: v.pipe(intParam({ min: 0, label: 'startTs' }), v.description(EPOCH_SECONDS)),
-		endTs: v.pipe(intParam({ min: 0, label: 'endTs' }), v.description(EPOCH_SECONDS)),
+		...spanScopeEntries,
 		interval: intervalParam,
 		/** Ignored without `service`; 0 skips the endpoint searches, for views that don't show endpoints. */
 		endpointLimit: v.optional(
@@ -53,10 +62,8 @@ export const ServiceHealthQuery = v.pipe(
 export type ServiceHealthInput = v.InferOutput<typeof ServiceHealthQuery>;
 
 export const ServiceErrorsQuery = v.object({
-	service: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(200))),
-	startTs: v.pipe(intParam({ min: 0, label: 'startTs' }), v.description(EPOCH_SECONDS)),
-	endTs: v.pipe(intParam({ min: 0, label: 'endTs' }), v.description(EPOCH_SECONDS)),
-	operation: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(500))),
+	...spanScopeEntries,
+	operation: operationParam,
 	kind: v.optional(v.picklist(SPAN_KINDS)),
 	httpStatus: v.optional(v.picklist(ERROR_HTTP_STATUSES)),
 	limit: v.optional(

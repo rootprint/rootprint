@@ -2,8 +2,9 @@ import * as v from 'valibot';
 
 import { named } from '../../lib/openapi/describe.js';
 import { isoTimestampString } from '../../utils/valibot.js';
+import { userRoles } from '../users.js';
 
-const userRoleSchema = v.nullable(v.picklist(['admin', 'user']));
+const userRoleSchema = v.nullable(v.picklist(userRoles));
 const userStatusSchema = v.picklist(['active', 'pending', 'expired']);
 
 // Mirrors listUsers() in user.service.ts; sensitive fields are excluded.

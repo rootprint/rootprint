@@ -91,10 +91,8 @@ export const apiKeysRouter = new Hono<AuthedEnv>()
 		describe({
 			tag: 'API keys',
 			summary: 'Revoke a service account API key',
-			errors: [404],
-			rawResponses: {
-				'204': { description: 'Service account API key revoked' }
-			}
+			okStatus: 204,
+			okDescription: 'Service account API key revoked'
 		}),
 		validator('param', serviceAccountKeyIdParams),
 		async (c) => {
@@ -108,8 +106,7 @@ export const apiKeysRouter = new Hono<AuthedEnv>()
 		describe({
 			tag: 'API keys',
 			summary: 'Get API key value',
-			ok: ApiKeyValueResponse,
-			errors: [404]
+			ok: ApiKeyValueResponse
 		}),
 		validator('param', ApiKeyIdParams),
 		async (c) => {
@@ -122,10 +119,8 @@ export const apiKeysRouter = new Hono<AuthedEnv>()
 		describe({
 			tag: 'API keys',
 			summary: 'Delete API key',
-			errors: [404],
-			rawResponses: {
-				'204': { description: 'API key deleted' }
-			}
+			okStatus: 204,
+			okDescription: 'API key deleted'
 		}),
 		validator('param', ApiKeyIdParams),
 		async (c) => {
