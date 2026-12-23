@@ -1,10 +1,11 @@
 import { beforeEach, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
-import { apikey } from '../src/db/schema.js';
+import { config } from '../src/config.js';
+import { apiKey, apikey } from '../src/db/schema.js';
 import { db } from '../src/lib/db.js';
 import { resetDb } from './helpers/db.js';
-import { createApiKeyDirect, seedAdmin } from './helpers/fixtures.js';
+import { createApiKeyDirect, seedAdmin, sessionUser } from './helpers/fixtures.js';
 import { Jar, bearer, errorCode, json } from './helpers/http.js';
 
 beforeEach(resetDb);
@@ -172,4 +173,36 @@ test('a deleted ingest key stops working at once, not when its cache entry expir
 	const replay = await ndjsonAs(created.token);
 	expect(replay.status).toBe(403);
 	expect(await errorCode(replay)).toBe('INGEST_INVALID_TOKEN');
+});
+
+// createApiKey refuses the span store, so a key only ends up there when TRACE_INDEX_ID changes later.
+test('a key anchored to the span store ingests traces but not logs', async () => {
+	const admin = await seedAdmin();
+	const owner = await sessionUser(admin);
+	const token = 'rp_span-store-key';
+	await db.insert(apiKey).values({
+		name: 'span-store',
+		token,
+		indexId: config.traceIndexId,
+		createdByUserId: owner!.id
+	});
+	const otlp = (path: string) =>
+		new Jar().fetch(path, {
+			method: 'POST',
+			headers: { authorization: `Bearer ${token}`, 'content-type': 'application/x-protobuf' },
+			body: 'not protobuf'
+		});
+
+	const ndjson = await ndjsonAs(token);
+	expect(ndjson.status).toBe(400);
+	expect(await errorCode(ndjson)).toBe('INDEX_IS_TRACE_INDEX');
+
+	const logs = await otlp('/v1/logs');
+	expect(logs.status).toBe(400);
+	expect(await logs.text()).toContain('This key targets the span store');
+
+	// Quickwit's own parse error shows the key got through, without storing a span on every run.
+	const traces = await otlp('/v1/traces');
+	expect(traces.status).toBe(400);
+	expect(await traces.text()).toContain('invalid OTLP request');
 });
