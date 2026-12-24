@@ -27,10 +27,6 @@ const WINDOWS: Record<ActivityWindow, WindowResolved> = {
 	'30d': { interval: '30 days', bucketSeconds: 6 * 60 * 60 }
 };
 
-function sinceWindow(interval: string) {
-	return sql`now() - ${sql.raw(`INTERVAL '${interval}'`)}`;
-}
-
 function toIso(v: Date | string): string {
 	return typeof v === 'string' ? new Date(v).toISOString() : v.toISOString();
 }
@@ -42,6 +38,16 @@ function resolveWindow(w: ActivityWindow | undefined): WindowResolved {
 // A cancelled search was abandoned by its client: its duration is when the client gave up, and it is
 // neither a result nor a failure, so no activity stat counts it.
 const COUNTED = sql`status <> 'cancelled'`;
+
+/** The rows an activity stat covers: its window and scope, without cancelled searches. */
+function inScope(f: ActivityFilter) {
+	const { interval } = resolveWindow(f.window);
+	const preds = [sql`executed_at >= now() - ${sql.raw(`INTERVAL '${interval}'`)}`, COUNTED];
+	if (f.user) preds.push(sql`user_id = ${f.user}`);
+	if (f.apiKey) preds.push(sql`api_key_id = ${f.apiKey}`);
+	if (f.index) preds.push(sql`index_id = ${f.index}`);
+	return sql.join(preds, sql` AND `);
+}
 
 const PCTL = sql`
 	percentile_cont(0.5)  WITHIN GROUP (ORDER BY duration_ms)::text AS p50,
@@ -57,7 +63,6 @@ function num(x: string | null | undefined): number | null {
 }
 
 export async function getSummary(db: Db, f: ActivityFilter): Promise<SummaryRow> {
-	const { interval } = resolveWindow(f.window);
 	const [keys, result] = await Promise.all([
 		f.apiKey ? db.select({ name: apikey.name }).from(apikey).where(eq(apikey.id, f.apiKey)) : [],
 		db.execute<{
@@ -72,9 +77,7 @@ export async function getSummary(db: Db, f: ActivityFilter): Promise<SummaryRow>
 				COUNT(*) FILTER (WHERE status = 'error')::text AS errors,
 				${PCTL}
 			FROM search_audit
-			WHERE executed_at >= ${sinceWindow(interval)}
-			  AND ${COUNTED}
-			  AND ${scopePredicate(f)}
+			WHERE ${inScope(f)}
 		`)
 	]);
 	const r = result.rows[0];
@@ -89,7 +92,7 @@ export async function getSummary(db: Db, f: ActivityFilter): Promise<SummaryRow>
 }
 
 export async function getLatencyBuckets(db: Db, f: ActivityFilter): Promise<LatencyBucket[]> {
-	const { interval, bucketSeconds } = resolveWindow(f.window);
+	const { bucketSeconds } = resolveWindow(f.window);
 	const result = await db.execute<{
 		bucket: Date | string;
 		count: string;
@@ -102,9 +105,7 @@ export async function getLatencyBuckets(db: Db, f: ActivityFilter): Promise<Late
 			COUNT(*)::text               AS count,
 			${PCTL}
 		FROM search_audit
-		WHERE executed_at >= ${sinceWindow(interval)}
-		  AND ${COUNTED}
-		  AND ${scopePredicate(f)}
+		WHERE ${inScope(f)}
 		GROUP BY bucket
 		ORDER BY bucket ASC
 	`);
@@ -118,7 +119,6 @@ export async function getLatencyBuckets(db: Db, f: ActivityFilter): Promise<Late
 }
 
 export async function getTopActors(db: Db, f: TopActorsFilter): Promise<TopActorRow[]> {
-	const { interval } = resolveWindow(f.window);
 	const result = await db.execute<{
 		kind: 'ui' | 'token';
 		actor_id: string;
@@ -135,9 +135,7 @@ export async function getTopActors(db: Db, f: TopActorsFilter): Promise<TopActor
 			COUNT(*) FILTER (WHERE status = 'error')::text  AS errors,
 			ARRAY_AGG(DISTINCT index_id)                    AS indexes
 		FROM search_audit
-		WHERE executed_at >= ${sinceWindow(interval)}
-		  AND ${COUNTED}
-		  AND ${scopePredicate(f)}
+		WHERE ${inScope(f)}
 		GROUP BY source, actor_id
 		ORDER BY COUNT(*) DESC
 		LIMIT ${f.limit}
@@ -175,16 +173,7 @@ export async function getTopActors(db: Db, f: TopActorsFilter): Promise<TopActor
 	}));
 }
 
-function scopePredicate(f: ActivityFilter) {
-	const preds = [sql`TRUE`];
-	if (f.user) preds.push(sql`user_id = ${f.user}`);
-	if (f.apiKey) preds.push(sql`api_key_id = ${f.apiKey}`);
-	if (f.index) preds.push(sql`index_id = ${f.index}`);
-	return sql.join(preds, sql` AND `);
-}
-
 export async function getIndexUsage(db: Db, f: ActivityFilter): Promise<IndexUsageRow[]> {
-	const { interval } = resolveWindow(f.window);
 	const result = await db.execute<{
 		index_id: string;
 		count: string;
@@ -197,9 +186,7 @@ export async function getIndexUsage(db: Db, f: ActivityFilter): Promise<IndexUsa
 			AVG(duration_ms)::text                          AS avg_duration,
 			COUNT(*) FILTER (WHERE status = 'error')::text  AS errors
 		FROM search_audit
-		WHERE executed_at >= ${sinceWindow(interval)}
-		  AND ${COUNTED}
-		  AND ${scopePredicate(f)}
+		WHERE ${inScope(f)}
 		GROUP BY index_id
 		ORDER BY COUNT(*) DESC
 	`);
@@ -212,16 +199,13 @@ export async function getIndexUsage(db: Db, f: ActivityFilter): Promise<IndexUsa
 }
 
 export async function getRecent(db: Db, f: RecentFilter): Promise<RecentResult> {
-	const { interval } = resolveWindow(f.window);
 	const statusPred = f.status === 'any' ? sql`TRUE` : sql`status = ${f.status}`;
 
 	const [totalResult, rowsResult] = await Promise.all([
 		db.execute<{ total: string }>(sql`
 			SELECT COUNT(*)::text AS total
 			FROM search_audit
-			WHERE executed_at >= ${sinceWindow(interval)}
-			  AND ${COUNTED}
-			  AND ${scopePredicate(f)}
+			WHERE ${inScope(f)}
 			  AND ${statusPred}
 		`),
 		db.execute<{
@@ -237,9 +221,7 @@ export async function getRecent(db: Db, f: RecentFilter): Promise<RecentResult> 
 			SELECT id::text, executed_at, index_id, duration_ms, num_hits::text, query,
 				start_ts::text, end_ts::text
 			FROM search_audit
-			WHERE executed_at >= ${sinceWindow(interval)}
-			  AND ${COUNTED}
-			  AND ${scopePredicate(f)}
+			WHERE ${inScope(f)}
 			  AND ${statusPred}
 			ORDER BY executed_at DESC
 			LIMIT ${f.limit} OFFSET ${f.offset}
@@ -254,10 +236,10 @@ export async function getRecent(db: Db, f: RecentFilter): Promise<RecentResult> 
 			executedAt: toIso(r.executed_at),
 			indexId: r.index_id,
 			durationMs: r.duration_ms,
-			numHits: r.num_hits === null ? null : Number(r.num_hits),
+			numHits: num(r.num_hits),
 			query: r.query,
-			startTs: r.start_ts === null ? null : Number(r.start_ts),
-			endTs: r.end_ts === null ? null : Number(r.end_ts)
+			startTs: num(r.start_ts),
+			endTs: num(r.end_ts)
 		}))
 	};
 }

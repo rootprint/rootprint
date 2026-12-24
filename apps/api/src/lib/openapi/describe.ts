@@ -97,7 +97,7 @@ function describe(args: DescribeArgs) {
 		description,
 		ok,
 		okStatus = 200,
-		okDescription = 'Successful response',
+		okDescription = ok ? 'Successful response' : 'No content',
 		errors = [],
 		baselineErrors = true,
 		requestBody,
@@ -107,7 +107,7 @@ function describe(args: DescribeArgs) {
 
 	const successResponses: Record<string, unknown> = {};
 	if (ok) successResponses[String(okStatus)] = jsonResponse(ok, okDescription);
-	else if (okStatus === 204) successResponses['204'] = { description: 'No content' };
+	else if (okStatus === 204) successResponses['204'] = { description: okDescription };
 
 	const responses = {
 		...successResponses,
@@ -125,4 +125,7 @@ function describe(args: DescribeArgs) {
 	});
 }
 
-export { named, validator, describe };
+/** `security` for reads that take a personal or service-account key as well as the session cookie. */
+const READ_SECURITY: DescribeArgs['security'] = [{ personalBearer: [] }, { cookieAuth: [] }];
+
+export { named, validator, describe, READ_SECURITY };

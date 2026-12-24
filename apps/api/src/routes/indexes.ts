@@ -5,7 +5,7 @@ import { viewsRouter } from './views.js';
 
 import { db } from '../lib/db.js';
 import { quickwit } from '../lib/quickwit/client.js';
-import { describe, validator } from '../lib/openapi/describe.js';
+import { describe, READ_SECURITY, validator } from '../lib/openapi/describe.js';
 import type { AuthedEnv } from '../env.js';
 import { requireAdmin } from '../middleware/require-admin.js';
 import { requireUser } from '../middleware/require-user.js';
@@ -76,7 +76,7 @@ export const indexesRouter = new Hono<AuthedEnv>()
 			tag: 'Index management',
 			summary: 'List indexes',
 			ok: IndexListResponse,
-			security: [{ personalBearer: [] }, { cookieAuth: [] }]
+			security: READ_SECURITY
 		}),
 		requireUserOrPersonalKey(LOGS_READ),
 		async (c) => {
@@ -90,7 +90,7 @@ export const indexesRouter = new Hono<AuthedEnv>()
 			summary: 'Create index',
 			ok: IndexSummarySchema,
 			okStatus: 201,
-			errors: [400, 409]
+			errors: [409]
 		}),
 		requireUser,
 		requireAdmin,
@@ -107,7 +107,7 @@ export const indexesRouter = new Hono<AuthedEnv>()
 			tag: 'Index management',
 			summary: 'List index fields',
 			ok: IndexFieldsResponse,
-			security: [{ personalBearer: [] }, { cookieAuth: [] }]
+			security: READ_SECURITY
 		}),
 		requireUserOrPersonalKey(LOGS_READ),
 		rejectTraceIndex,
@@ -124,7 +124,7 @@ export const indexesRouter = new Hono<AuthedEnv>()
 			tag: 'Index management',
 			summary: 'Get index view config',
 			ok: IndexViewConfigResponse,
-			security: [{ personalBearer: [] }, { cookieAuth: [] }]
+			security: READ_SECURITY
 		}),
 		requireUserOrPersonalKey(LOGS_READ),
 		rejectTraceIndex,
@@ -187,8 +187,7 @@ export const indexesRouter = new Hono<AuthedEnv>()
 		describe({
 			tag: 'Index management',
 			summary: 'Update index configuration',
-			okStatus: 204,
-			errors: [400]
+			okStatus: 204
 		}),
 		requireUser,
 		requireAdmin,
@@ -209,7 +208,7 @@ export const indexesRouter = new Hono<AuthedEnv>()
 			tag: 'Index management',
 			summary: 'Update Quickwit index configuration',
 			okStatus: 204,
-			errors: [400, 404, 409]
+			errors: [409]
 		}),
 		requireUser,
 		requireAdmin,
@@ -247,7 +246,7 @@ export const indexesRouter = new Hono<AuthedEnv>()
 			summary: 'Create index source',
 			ok: IndexSourceSchema,
 			okStatus: 201,
-			errors: [400, 409]
+			errors: [409]
 		}),
 		requireUser,
 		requireAdmin,
@@ -265,8 +264,7 @@ export const indexesRouter = new Hono<AuthedEnv>()
 		describe({
 			tag: 'Index management',
 			summary: 'Get index source',
-			ok: SourceDetailSchema,
-			errors: [404]
+			ok: SourceDetailSchema
 		}),
 		requireUser,
 		requireAdmin,
@@ -282,8 +280,7 @@ export const indexesRouter = new Hono<AuthedEnv>()
 		describe({
 			tag: 'Index management',
 			summary: 'Update index source',
-			ok: SourceDetailSchema,
-			errors: [400, 404]
+			ok: SourceDetailSchema
 		}),
 		requireUser,
 		requireAdmin,
@@ -301,8 +298,7 @@ export const indexesRouter = new Hono<AuthedEnv>()
 		describe({
 			tag: 'Index management',
 			summary: 'Reset source checkpoint',
-			okStatus: 204,
-			errors: [404]
+			okStatus: 204
 		}),
 		requireUser,
 		requireAdmin,
@@ -355,7 +351,7 @@ export const indexesRouter = new Hono<AuthedEnv>()
 			tag: 'Log explorer',
 			summary: 'Search logs',
 			ok: LogSearchResponse,
-			security: [{ personalBearer: [] }, { cookieAuth: [] }],
+			security: READ_SECURITY,
 			errors: [429]
 		}),
 		requireUserOrPersonalKey(LOGS_READ),
@@ -370,7 +366,7 @@ export const indexesRouter = new Hono<AuthedEnv>()
 			tag: 'Log explorer',
 			summary: 'Get log histogram',
 			ok: HistogramResponse,
-			security: [{ personalBearer: [] }, { cookieAuth: [] }],
+			security: READ_SECURITY,
 			errors: [429]
 		}),
 		requireUserOrPersonalKey(LOGS_READ),
@@ -385,7 +381,7 @@ export const indexesRouter = new Hono<AuthedEnv>()
 			tag: 'Log explorer',
 			summary: 'Get bulk field values',
 			ok: FieldValuesBulkResponse,
-			security: [{ personalBearer: [] }, { cookieAuth: [] }],
+			security: READ_SECURITY,
 			errors: [429]
 		}),
 		requireUserOrPersonalKey(LOGS_READ),
@@ -400,7 +396,7 @@ export const indexesRouter = new Hono<AuthedEnv>()
 			tag: 'Log explorer',
 			summary: 'Get field values',
 			ok: FieldValuesResponse,
-			security: [{ personalBearer: [] }, { cookieAuth: [] }],
+			security: READ_SECURITY,
 			errors: [429]
 		}),
 		requireUserOrPersonalKey(LOGS_READ),
@@ -410,15 +406,7 @@ export const indexesRouter = new Hono<AuthedEnv>()
 		validator('query', FieldValuesQuery),
 		async (c) => {
 			const { field } = c.req.valid('param');
-			const { q, startTs, endTs, limit } = c.req.valid('query');
-			return c.json(
-				await fieldValues(quickwit, c.get('indexConfig'), field, {
-					query: q,
-					startTs,
-					endTs,
-					limit
-				})
-			);
+			return c.json(await fieldValues(quickwit, c.get('indexConfig'), field, c.req.valid('query')));
 		}
 	)
 	.get(

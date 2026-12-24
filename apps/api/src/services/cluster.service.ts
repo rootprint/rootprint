@@ -33,11 +33,11 @@ export async function getClusterOverview(db: Db, qw: QuickwitClient): Promise<Cl
 		return {
 			indexId: i.indexId,
 			displayName: i.displayName,
-			numDocs: snap ? snap.numDocs : null,
-			sizeBytes: snap ? snap.sizeBytes : null,
-			uncompressedBytes: snap ? snap.uncompressedBytes : null,
-			numSplits: snap ? snap.numSplits : null,
-			capturedAt: snap ? snap.capturedAt : null
+			numDocs: snap?.numDocs ?? null,
+			sizeBytes: snap?.sizeBytes ?? null,
+			uncompressedBytes: snap?.uncompressedBytes ?? null,
+			numSplits: snap?.numSplits ?? null,
+			capturedAt: snap?.capturedAt ?? null
 		};
 	});
 

@@ -48,8 +48,8 @@ export const serviceAccountsRouter = new Hono<AuthedEnv>()
 		describe({
 			tag: 'Service accounts',
 			summary: 'Delete service account',
-			errors: [404],
-			rawResponses: { '204': { description: 'Service account deleted' } }
+			okStatus: 204,
+			okDescription: 'Service account deleted'
 		}),
 		validator('param', UserIdParams),
 		async (c) => {

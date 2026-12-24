@@ -1,8 +1,6 @@
 import type * as v from 'valibot';
 
 import type { Preset } from './constants.js';
-
-export type { Preset };
 import type {
 	DynamicMappingSchema,
 	IndexDetailResponse as IndexDetailResponseSchema,
@@ -17,6 +15,10 @@ import type { AuthProvidersResponse as AuthProvidersResponseSchema } from './sch
 import type { ExportFormatSchema } from './schemas/export.js';
 import type { DisplayModeSchema } from './schemas/display-mode.js';
 import type { SortDirectionSchema } from './schemas/filters.js';
+import type { User } from './schemas/responses/users.js';
+import type { userRoles } from './schemas/users.js';
+
+export type { Preset };
 
 // Only what apps/web imports. Server-only types live beside the code that produces them.
 
@@ -57,10 +59,8 @@ export type SortDirection = v.InferOutput<typeof SortDirectionSchema>;
 export type TimeRange =
 	{ type: 'relative'; preset: Preset } | { type: 'absolute'; start: number; end: number };
 
-export type UserRole = 'admin' | 'user';
-export type UserStatus = 'active' | 'pending' | 'expired';
-
-export type { CreateApiKeyInput } from './schemas/api-keys.js';
+export type UserRole = (typeof userRoles)[number];
+export type UserStatus = User['status'];
 
 export type SavedView = v.InferOutput<typeof SavedViewResponseSchema>;
 

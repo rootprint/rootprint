@@ -63,14 +63,10 @@ app.use('*', requestIdMiddleware());
 app.use('*', secureHeaders({ strictTransportSecurity: false }));
 app.use('*', requestLogging);
 app.use('*', compress());
-const allowedOrigins = new Set([
-	config.origin,
-	...(config.frontendUrl ? [config.frontendUrl] : [])
-]);
 app.use(
 	'*',
 	cors({
-		origin: (origin) => (allowedOrigins.has(origin) ? origin : null),
+		origin: (origin) => (config.trustedOrigins.includes(origin) ? origin : null),
 		credentials: true
 	})
 );
@@ -147,7 +143,7 @@ app.notFound((c) => {
 	);
 });
 
-export const routes = app
+const routes = app
 	.route('/api/health', healthRouter)
 	.route('/api/auth', authRouter)
 	.route('/api/indexes', indexesRouter)

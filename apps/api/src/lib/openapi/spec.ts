@@ -32,7 +32,7 @@ const documentation: GenerateSpecOptions['documentation'] = {
 };
 
 // Single source of truth so the live /api/openapi.json and the generated file match.
-export const specOptions = {
+const specOptions = {
 	documentation,
 	excludeStaticFile: true,
 	excludeMethods: ['OPTIONS', 'HEAD'],

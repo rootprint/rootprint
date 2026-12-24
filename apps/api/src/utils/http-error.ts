@@ -1,5 +1,6 @@
 import { isAPIError } from 'better-auth/api';
 import type { ApiErrorDetail } from '../types.js';
+import { asRecord } from './record.js';
 
 export class HttpError extends Error {
 	constructor(
@@ -28,41 +29,26 @@ export const forbidden = (message: string, code = 'FORBIDDEN') => new HttpError(
 export const notFound = (message: string, code = 'NOT_FOUND') => new HttpError(404, code, message);
 export const conflict = (message: string, code = 'CONFLICT', details?: ApiErrorDetail[]) =>
 	new HttpError(409, code, message, details);
-export const unsupportedMediaType = (message: string, code = 'UNSUPPORTED_MEDIA_TYPE') =>
+export const unsupportedMediaType = (message: string, code: string) =>
 	new HttpError(415, code, message);
-export const unprocessable = (
-	message: string,
-	code = 'UNPROCESSABLE_ENTITY',
-	details?: ApiErrorDetail[]
-) => new HttpError(422, code, message, details);
-export const tooManyRequests = (
-	message: string,
-	code = 'TOO_MANY_REQUESTS',
-	retryAfter?: number | string
-) => new HttpError(429, code, message, undefined, retryAfter);
-export const internal = (message: string, code = 'INTERNAL', cause?: unknown) =>
-	new HttpError(500, code, message, undefined, undefined, { cause });
+export const unprocessable = (message: string, code: string) => new HttpError(422, code, message);
+export const tooManyRequests = (message: string, code: string, retryAfter?: number) =>
+	new HttpError(429, code, message, undefined, retryAfter);
+export const internal = (message: string, cause?: unknown) =>
+	new HttpError(500, 'INTERNAL', message, undefined, undefined, { cause });
 
 const UPSTREAM_RETRY_AFTER_SECONDS = 5;
 
 /**
- * The default Retry-After marks this error transient, so onError returns `message` to the client
+ * Retry-After marks this error transient, so onError returns `message` to the client
  * and logs at warn. The message must be safe to expose: no URLs, hostnames or upstream bodies.
  */
-export const serviceUnavailable = (
-	message: string,
-	code = 'SERVICE_UNAVAILABLE',
-	retryAfter: number | string = UPSTREAM_RETRY_AFTER_SECONDS,
-	cause?: unknown
-) => new HttpError(503, code, message, undefined, retryAfter, { cause });
+export const serviceUnavailable = (message: string, code: string, cause?: unknown) =>
+	new HttpError(503, code, message, undefined, UPSTREAM_RETRY_AFTER_SECONDS, { cause });
 
-export function isUniqueViolation(err: unknown): boolean {
-	if (typeof err !== 'object' || err === null) return false;
-	if ((err as { code?: unknown }).code === '23505') return true;
-	const cause = (err as { cause?: unknown }).cause;
-	return (
-		typeof cause === 'object' && cause !== null && (cause as { code?: unknown }).code === '23505'
-	);
+function isUniqueViolation(err: unknown): boolean {
+	const { code, cause } = asRecord(err);
+	return code === '23505' || asRecord(cause).code === '23505';
 }
 
 export function fromAuthApiError(err: unknown, fallback: string): HttpError {

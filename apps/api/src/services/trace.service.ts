@@ -3,7 +3,6 @@ import type { QuickwitClient } from '@rootprint-io/quickwit-js';
 import type { TraceResponse, TraceSpan } from '../types.js';
 import { requestSignal } from '../lib/quickwit/client.js';
 import {
-	asRecord,
 	asText,
 	isErrorStatus,
 	NANOS_PER_MICRO,
@@ -11,6 +10,7 @@ import {
 	SPAN_KIND_TAGS,
 	TIMESTAMP_FIELD
 } from '../lib/quickwit/span-store.js';
+import { asRecord, isRecord } from '../utils/record.js';
 
 const MAX_TRACE_SPANS = 2_000;
 
@@ -18,8 +18,7 @@ const REDUNDANT_ATTRIBUTES = ['otel.status_code', 'error'];
 
 const statusMessageOf = (status: unknown): string | null => {
 	if (!isErrorStatus(status)) return null;
-	const message = (status as { message?: unknown }).message;
-	return typeof message === 'string' && message !== '' ? message : null;
+	return asText(asRecord(status).message, '') || null;
 };
 
 function flattenAttributes(
@@ -31,8 +30,7 @@ function flattenAttributes(
 		const path = prefix === '' ? key : `${prefix}.${key}`;
 		if (value === null || value === undefined) continue;
 		if (Array.isArray(value)) out[path] = JSON.stringify(value);
-		else if (typeof value === 'object')
-			flattenAttributes(value as Record<string, unknown>, out, path);
+		else if (isRecord(value)) flattenAttributes(value, out, path);
 		else out[path] = String(value);
 	}
 	return out;

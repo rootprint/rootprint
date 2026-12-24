@@ -6,11 +6,12 @@ import { INVITE_EXPIRY_HOURS } from '../constants.js';
 import type { Db, Tx } from '../lib/db.js';
 import { account, appSettings, inviteToken, user } from '../db/schema.js';
 import type { AuthInstance } from '../lib/auth.js';
+import type { SetupAdminInput } from '../schemas/auth.js';
 import { badRequest, conflict, withUniqueViolation } from '../utils/http-error.js';
 import { getGitHubAuthStatus, getGoogleAuthStatus } from './settings.service.js';
 import { userIsInAllowedOrg } from './github.service.js';
 
-export const FIRST_ADMIN_CLAIMED_KEY = 'first_admin_claimed';
+const FIRST_ADMIN_CLAIMED_KEY = 'first_admin_claimed';
 
 export async function isSetupCompleted(db: Db): Promise<boolean> {
 	const rows = await db
@@ -33,7 +34,7 @@ async function claimFirstAdmin(tx: Tx): Promise<boolean> {
 export async function createFirstAdmin(
 	db: Db,
 	authInstance: AuthInstance,
-	input: { name: string; email: string; password: string }
+	input: SetupAdminInput
 ): Promise<{ id: string; email: string; name: string }> {
 	const ctx = await authInstance.$context;
 	const hashedPassword = await ctx.password.hash(input.password);
@@ -111,13 +112,13 @@ export async function setupPassword(
 	authInstance: AuthInstance,
 	token: string,
 	password: string
-): Promise<string> {
+): Promise<void> {
 	await validateInviteToken(db, token);
 
 	const ctx = await authInstance.$context;
 	const hashedPassword = await ctx.password.hash(password);
 
-	return await db.transaction(async (tx) => {
+	await db.transaction(async (tx) => {
 		const [consumed] = await tx
 			.delete(inviteToken)
 			.where(and(eq(inviteToken.token, token), gt(inviteToken.expiresAt, new Date())))
@@ -144,8 +145,6 @@ export async function setupPassword(
 			.update(user)
 			.set({ emailVerified: true, updatedAt: new Date() })
 			.where(eq(user.id, userId));
-
-		return userId;
 	});
 }
 

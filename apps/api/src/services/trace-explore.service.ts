@@ -1,16 +1,15 @@
 import {
 	AggregationBuilder,
 	type AggregationBucket,
-	type BucketAggregationResult,
-	type PercentilesAggregationResult,
 	type QuickwitClient
 } from '@rootprint-io/quickwit-js';
 
 import { OPERATION_LIMIT, type ExploreSort } from '../constants.js';
-import { requestSignal, toQuickwitTimestamp } from '../lib/quickwit/client.js';
+import { requestSignal, searchRange } from '../lib/quickwit/client.js';
 import { escapeFilterValue } from '../lib/quickwit/query.js';
 import type { ExploreFilters, ExploreOverviewInput, ExploreSpansInput } from '../schemas/traces.js';
 import { badRequest } from '../utils/http-error.js';
+import { asRecord } from '../utils/record.js';
 import type {
 	ExploreOverviewResponse,
 	ExploreSpanRow,
@@ -18,16 +17,19 @@ import type {
 } from '../schemas/responses/traces.js';
 import {
 	asBuckets,
+	bucketAgg,
+	bucketNames,
 	bucketsOf,
+	isTruncated,
 	P50,
 	P95,
 	P99,
 	percentile,
+	subBuckets,
 	summaryPercentile,
 	termsAgg
 } from '../lib/quickwit/aggregations.js';
 import {
-	asRecord,
 	asText,
 	DURATION_FIELD,
 	ERROR_SPANS,
@@ -124,7 +126,7 @@ export async function getExploreSpans(
 		.offset(params.offset)
 		.sortBy(field, order)
 		.countAll(params.offset === 0)
-		.timeRange(toQuickwitTimestamp(params.startTs), toQuickwitTimestamp(params.endTs));
+		.timeRange(...searchRange(params));
 	// Floored millis tie a lot; the tiebreak keeps those ties in the same order on every page.
 	if (byDuration) builder.sortBy(TIMESTAMP_FIELD, 'desc');
 	const response = await idx
@@ -159,7 +161,7 @@ export async function getExploreOverview(
 ): Promise<ExploreOverviewResponse> {
 	const { startTs, endTs, interval } = params;
 	const idx = qw.index(traceIndexId);
-	const timeRange = [toQuickwitTimestamp(startTs), toQuickwitTimestamp(endTs)] as const;
+	const timeRange = searchRange(params);
 	const sparkInterval = `${Math.max(1, Math.ceil((endTs - startTs) / SPARK_POINTS))}s`;
 	const bounds = { minDocCount: 0, extendedBounds: { min: startTs * 1000, max: endTs * 1000 } };
 	const pct = AggregationBuilder.percentiles(DURATION_FIELD, { percents: PERCENTS });
@@ -177,9 +179,7 @@ export async function getExploreOverview(
 		.agg('pct', pct)
 		.agg(
 			'ops',
-			AggregationBuilder.terms(NAME_FIELD, {
-				size: OPERATION_LIMIT,
-				shardSize: OPERATION_LIMIT,
+			termsAgg(NAME_FIELD, OPERATION_LIMIT, {
 				aggs: {
 					pct,
 					services: termsAgg(SERVICE_FIELD, SERVICES_PER_OPERATION),
@@ -241,43 +241,36 @@ export async function getExploreOverview(
 		...percentilesOf(bucket)
 	}));
 
-	const opsAgg = totals.aggregations?.['ops'] as BucketAggregationResult | undefined;
+	const opsAgg = bucketAgg(totals, 'ops');
 	const operations = asBuckets(opsAgg)
 		.map((bucket) => {
 			const operation = String(bucket.key);
 			return {
 				operation,
-				services: asBuckets(bucket['services'] as BucketAggregationResult | undefined)
-					.map((service) => String(service.key))
-					.filter((name) => name !== ''),
+				services: bucketNames(subBuckets(bucket, 'services')),
 				spans: bucket.doc_count,
 				ratePerSec: bucket.doc_count / (endTs - startTs),
 				errors: errorCount(errorsFor, operation, bucket.doc_count),
 				...percentilesOf(bucket),
-				spark: asBuckets(bucket['spark'] as BucketAggregationResult | undefined).map(
-					(point) => point.doc_count
-				)
+				spark: subBuckets(bucket, 'spark').map((point) => point.doc_count)
 			};
 		})
 		.filter((operation) => operation.operation !== '');
 
-	const summaryPct = totals.aggregations?.['pct'] as PercentilesAggregationResult | undefined;
 	return {
 		telemetryStatus: 'available',
 		buckets,
 		summary: {
 			spans: buckets.reduce((sum, bucket) => sum + bucket.spans, 0),
 			errors: buckets.reduce((sum, bucket) => sum + bucket.errors, 0),
-			p50: summaryPercentile(summaryPct, P50),
-			p95: summaryPercentile(summaryPct, P95),
-			p99: summaryPercentile(summaryPct, P99)
+			p50: summaryPercentile(totals, 'pct', P50),
+			p95: summaryPercentile(totals, 'pct', P95),
+			p99: summaryPercentile(totals, 'pct', P99)
 		},
 		operations,
-		operationsTruncated: (opsAgg?.sum_other_doc_count ?? 0) > 0,
+		operationsTruncated: isTruncated(opsAgg),
 		facets: {
-			services: bucketsOf(facets ?? totals, 'services')
-				.map((bucket) => String(bucket.key))
-				.filter((name) => name !== '')
+			services: bucketNames(bucketsOf(facets ?? totals, 'services'))
 		}
 	};
 }

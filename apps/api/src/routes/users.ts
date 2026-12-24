@@ -26,8 +26,7 @@ export const usersRouter = new Hono<AuthedEnv>()
 		describe({
 			tag: 'User and invite',
 			summary: 'Get user',
-			ok: UserResponse,
-			errors: [404]
+			ok: UserResponse
 		}),
 		validator('param', UserIdParams),
 		async (c) => {
@@ -55,10 +54,8 @@ export const usersRouter = new Hono<AuthedEnv>()
 		describe({
 			tag: 'User and invite',
 			summary: 'Delete user',
-			errors: [404],
-			rawResponses: {
-				'204': { description: 'User deleted' }
-			}
+			okStatus: 204,
+			okDescription: 'User deleted'
 		}),
 		validator('param', UserIdParams),
 		async (c) => {
@@ -73,10 +70,8 @@ export const usersRouter = new Hono<AuthedEnv>()
 		describe({
 			tag: 'User and invite',
 			summary: 'Set user role',
-			errors: [404],
-			rawResponses: {
-				'204': { description: 'Role updated' }
-			}
+			okStatus: 204,
+			okDescription: 'Role updated'
 		}),
 		validator('param', UserIdParams),
 		validator('json', setUserRoleSchema),
@@ -93,8 +88,7 @@ export const usersRouter = new Hono<AuthedEnv>()
 		describe({
 			tag: 'User and invite',
 			summary: 'Reset user password',
-			ok: InviteUrlResponse,
-			errors: [404]
+			ok: InviteUrlResponse
 		}),
 		validator('param', UserIdParams),
 		async (c) => {
@@ -108,8 +102,7 @@ export const usersRouter = new Hono<AuthedEnv>()
 		describe({
 			tag: 'User and invite',
 			summary: 'Reissue invite',
-			ok: InviteUrlResponse,
-			errors: [404]
+			ok: InviteUrlResponse
 		}),
 		validator('param', UserIdParams),
 		async (c) => {

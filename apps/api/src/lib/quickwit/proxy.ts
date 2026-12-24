@@ -2,8 +2,10 @@ import type { Context } from 'hono';
 
 import { config } from '../../config.js';
 import { badRequest, serviceUnavailable } from '../../utils/http-error.js';
+import { asRecord } from '../../utils/record.js';
+import { quickwitUrl } from './client.js';
 
-export type ProxyResult = {
+type ProxyResult = {
 	status: number;
 	headers: Headers;
 	bodyBytes: ArrayBuffer;
@@ -14,50 +16,40 @@ export function readUpstreamMessage(bodyBytes: ArrayBuffer, fallback: string): s
 	const text = new TextDecoder().decode(bodyBytes);
 	if (!text) return fallback;
 	try {
-		const parsed = JSON.parse(text) as unknown;
-		if (
-			parsed &&
-			typeof parsed === 'object' &&
-			'message' in parsed &&
-			typeof (parsed as { message: unknown }).message === 'string'
-		) {
-			return (parsed as { message: string }).message;
-		}
+		const { message } = asRecord(JSON.parse(text));
+		if (typeof message === 'string') return message;
 	} catch {
 		// body was not JSON; fall through to raw text
 	}
-	return text.length > 512 ? text.slice(0, 512) : text;
-}
-
-type ProxyOpts = {
-	upstreamUrl: string;
-	headers: Record<string, string>;
-};
-
-function parseContentLength(header: string | undefined): number | null {
-	if (!header) return null;
-	const n = Number(header);
-	if (!Number.isInteger(n) || n < 0) return null;
-	return n;
+	return text.slice(0, 512);
 }
 
 const upstreamUnavailable = (cause: unknown) =>
-	serviceUnavailable('Upstream unavailable', 'UPSTREAM_UNAVAILABLE', undefined, cause);
+	serviceUnavailable('Upstream unavailable', 'UPSTREAM_UNAVAILABLE', cause);
 
-export async function proxyToQuickwit(c: Context, opts: ProxyOpts): Promise<ProxyResult> {
+/** Streams the request body to Quickwit, forwarding its content-length and content-encoding. */
+export async function proxyToQuickwit(
+	c: Context,
+	path: string,
+	headers: Record<string, string>
+): Promise<ProxyResult> {
 	const reqBody = c.req.raw.body;
-	if (!reqBody) throw badRequest('Request body is required', 'EMPTY_BODY');
-
+	const contentLength = c.req.header('content-length');
+	const contentEncoding = c.req.header('content-encoding');
 	// Quickwit answers 200 with num_docs_for_processing: 0 to an empty body, which reads as success.
-	if (parseContentLength(c.req.header('content-length')) === 0) {
+	if (!reqBody || (contentLength && Number(contentLength) === 0)) {
 		throw badRequest('Request body is required', 'EMPTY_BODY');
 	}
 
 	let upstream: Response;
 	try {
-		upstream = await fetch(opts.upstreamUrl, {
+		upstream = await fetch(quickwitUrl(path), {
 			method: 'POST',
-			headers: opts.headers,
+			headers: {
+				...headers,
+				...(contentLength ? { 'content-length': contentLength } : {}),
+				...(contentEncoding ? { 'content-encoding': contentEncoding } : {})
+			},
 			body: reqBody,
 			duplex: 'half',
 			signal: AbortSignal.timeout(config.ingestProxyTimeoutMs)

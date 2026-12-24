@@ -4,7 +4,7 @@ import type { IndexConfig } from './index.service.js';
 import { type QuickwitClient } from '@rootprint-io/quickwit-js';
 
 import { EXPORT_MAX_ROWS } from '../constants.js';
-import { requestSignal, toQuickwitTimestamp } from '../lib/quickwit/client.js';
+import { requestSignal, searchRange } from '../lib/quickwit/client.js';
 import { epochToMs } from '../lib/time.js';
 import type { ExportLogsQueryInput } from '../schemas/export.js';
 
@@ -149,7 +149,7 @@ export async function buildExportBody(
 			.limit(EXPORT_MAX_ROWS)
 			.sortBy(indexConfig.timestampField, 'asc')
 			.countAll(false)
-			.timeRange(toQuickwitTimestamp(q.startTs), toQuickwitTimestamp(q.endTs)),
+			.timeRange(...searchRange(q)),
 		{ signal: requestSignal() }
 	);
 
@@ -167,10 +167,9 @@ export async function preflightExport(
 	q: ExportLogsQueryInput
 ): Promise<ExportPreflightResult> {
 	const idx = qw.index(indexConfig.indexId);
-	const numHits = await idx.count(
-		idx.query(q.q || '*').timeRange(toQuickwitTimestamp(q.startTs), toQuickwitTimestamp(q.endTs)),
-		{ signal: requestSignal() }
-	);
+	const numHits = await idx.count(idx.query(q.q || '*').timeRange(...searchRange(q)), {
+		signal: requestSignal()
+	});
 	return {
 		total: Math.min(numHits, EXPORT_MAX_ROWS),
 		capped: numHits > EXPORT_MAX_ROWS,

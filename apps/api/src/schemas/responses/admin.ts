@@ -22,14 +22,14 @@ export const SummaryRowResponse = named(
 	})
 );
 
-export const LatencyBucketResponse = named(
+const LatencyBucketResponse = named(
 	'LatencyBucketResponse',
 	v.object({ t: v.string(), count: v.number(), ...percentiles })
 );
 
 export const LatencyBucketsResponse = v.array(LatencyBucketResponse);
 
-export const TopActorRowResponse = named(
+const TopActorRowResponse = named(
 	'TopActorRowResponse',
 	v.object({
 		kind: v.picklist(['user', 'apiKey']),
@@ -44,7 +44,7 @@ export const TopActorRowResponse = named(
 
 export const TopActorsResponse = v.array(TopActorRowResponse);
 
-export const IndexUsageRowResponse = named(
+const IndexUsageRowResponse = named(
 	'IndexUsageRowResponse',
 	v.object({
 		indexId: v.string(),
@@ -56,7 +56,7 @@ export const IndexUsageRowResponse = named(
 
 export const IndexUsageResponse = v.array(IndexUsageRowResponse);
 
-export const RecentRowResponse = named(
+const RecentRowResponse = named(
 	'RecentRowResponse',
 	v.object({
 		id: v.number(),
@@ -77,7 +77,7 @@ export const RecentResultResponse = named(
 
 // ---- Metrics (Quickwit Prometheus snapshot) ----
 
-export const QuickwitBuildInfoResponse = named(
+const QuickwitBuildInfoResponse = named(
 	'QuickwitBuildInfoResponse',
 	v.object({
 		version: v.nullable(v.string()),
@@ -86,7 +86,7 @@ export const QuickwitBuildInfoResponse = named(
 	})
 );
 
-export const ResourceSnapshotResponse = named(
+const ResourceSnapshotResponse = named(
 	'ResourceSnapshotResponse',
 	v.object({
 		memoryResidentBytes: v.nullable(v.number()),
@@ -94,7 +94,7 @@ export const ResourceSnapshotResponse = named(
 	})
 );
 
-export const SaturationSnapshotResponse = named(
+const SaturationSnapshotResponse = named(
 	'SaturationSnapshotResponse',
 	v.object({ cpuBusyRatio: v.nullable(v.number()) })
 );
@@ -111,7 +111,7 @@ export const QuickwitSnapshotResponse = named(
 
 // ---- Cluster overview ----
 
-export const ClusterHealthResponse = named(
+const ClusterHealthResponse = named(
 	'ClusterHealthResponse',
 	v.object({
 		healthy: v.boolean(),
@@ -123,7 +123,7 @@ export const ClusterHealthResponse = named(
 	})
 );
 
-export const ClusterTotalsResponse = named(
+const ClusterTotalsResponse = named(
 	'ClusterTotalsResponse',
 	v.object({
 		indexCount: v.number(),
@@ -134,7 +134,7 @@ export const ClusterTotalsResponse = named(
 	})
 );
 
-export const PerIndexOverviewResponse = named(
+const PerIndexOverviewResponse = named(
 	'PerIndexOverviewResponse',
 	v.object({
 		indexId: v.string(),
@@ -162,15 +162,6 @@ export const ClusterDocumentStatusResponse = named(
 );
 
 export type ClusterOverview = v.InferOutput<typeof ClusterOverviewResponse>;
-
-export type QuickwitBuildInfo = v.InferOutput<typeof QuickwitBuildInfoResponse>;
-
-export type ResourceSnapshot = v.InferOutput<typeof ResourceSnapshotResponse>;
-
-// cpuBusyRatio is max(main, non_blocking) tokio worker busy ratio — Quickwit
-// computes this over a recent window, so it's a real "right now" % rather than
-// cumulative.
-export type SaturationSnapshot = v.InferOutput<typeof SaturationSnapshotResponse>;
 
 export type QuickwitSnapshot = v.InferOutput<typeof QuickwitSnapshotResponse>;
 

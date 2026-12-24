@@ -63,7 +63,7 @@ export const viewsRouter = new Hono<AuthedEnv>()
 			tag: 'Log explorer',
 			summary: 'Update saved view',
 			ok: SavedViewResponse,
-			errors: [404, 409]
+			errors: [409]
 		}),
 		validator('param', viewItemParamsSchema),
 		validator('json', patchViewSchema),
@@ -80,10 +80,8 @@ export const viewsRouter = new Hono<AuthedEnv>()
 		describe({
 			tag: 'Log explorer',
 			summary: 'Delete saved view',
-			errors: [404],
-			rawResponses: {
-				'204': { description: 'Saved view deleted' }
-			}
+			okStatus: 204,
+			okDescription: 'Saved view deleted'
 		}),
 		validator('param', viewItemParamsSchema),
 		async (c) => {

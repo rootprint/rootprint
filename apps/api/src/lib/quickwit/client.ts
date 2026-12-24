@@ -19,9 +19,15 @@ export function isHangup(err: unknown): boolean {
 	return signal?.aborted === true && err === signal.reason;
 }
 
-/** Quickwit's search REST API accepts only i64 Unix seconds. */
-export function toQuickwitTimestamp(value: number | undefined): number | undefined {
-	return value === undefined ? undefined : Math.trunc(value);
+const wholeSeconds = (value: number | undefined) =>
+	value === undefined ? undefined : Math.trunc(value);
+
+/**
+ * The [start, end] window as sent to Quickwit, whose search REST API accepts only i64 Unix seconds.
+ * The search audit stores the same values.
+ */
+export function searchRange(range: { startTs?: number; endTs?: number }) {
+	return [wholeSeconds(range.startTs), wholeSeconds(range.endTs)] as const;
 }
 
 const VERSION_PATH = '/api/v1/version';
@@ -50,7 +56,7 @@ export async function probeQuickwit(): Promise<string | undefined> {
 			lastError = err;
 		}
 		if (attempt < PROBE_RETRY) {
-			await new Promise<void>((r) => setTimeout(r, PROBE_DELAY_MS));
+			await Bun.sleep(PROBE_DELAY_MS);
 		}
 	}
 	throw new Error(`Quickwit not reachable at ${url} after ${PROBE_RETRY} attempts`, {

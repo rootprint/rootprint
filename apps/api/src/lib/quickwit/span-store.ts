@@ -1,5 +1,6 @@
 import { QuickwitError, QuickwitErrorCode } from '@rootprint-io/quickwit-js';
 
+import { asRecord } from '../../utils/record.js';
 import { logger } from '../logger.js';
 import { translateQuickwitError } from './errors.js';
 
@@ -28,9 +29,7 @@ export const SPAN_KIND_TAGS: Record<number, 'server' | 'client' | 'producer' | '
 
 /** `span_status` is `{code:"error"}` — a string, not the OTLP enum; `span_status.code:2` matches nothing. */
 export const isErrorStatus = (status: unknown): boolean =>
-	typeof status === 'object' &&
-	status !== null &&
-	String((status as { code?: unknown }).code ?? '').toLowerCase() === 'error';
+	String(asRecord(status).code ?? '').toLowerCase() === 'error';
 
 function coerceStatus(raw: unknown): number | null {
 	if (typeof raw !== 'number' && (typeof raw !== 'string' || raw === '')) return null;
@@ -59,11 +58,6 @@ export function orEmptyStore(traceIndexId: string, surface: string) {
 		return translateQuickwitError(err);
 	};
 }
-
-export const asRecord = (value: unknown): Record<string, unknown> =>
-	typeof value === 'object' && value !== null && !Array.isArray(value)
-		? (value as Record<string, unknown>)
-		: {};
 
 export const asText = (v: unknown, fallback: string): string =>
 	typeof v === 'string' && v !== '' ? v : fallback;

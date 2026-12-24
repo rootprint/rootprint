@@ -2,7 +2,7 @@ import type { InferResponseType } from 'hono/client';
 
 import { client } from '#lib/api/client.js';
 import { readApiError } from '#lib/api/errors.js';
-import type { CreateApiKeyInput } from 'api/types';
+import type { CreateApiKeyInput } from 'api/schemas';
 
 const apiKeys = client.api['api-keys'];
 const serviceAccountApiKeys = apiKeys['service-account'];

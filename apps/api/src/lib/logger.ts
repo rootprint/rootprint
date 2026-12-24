@@ -14,8 +14,5 @@ export const logger = pino({
 	mixin: () => {
 		const c = tryGetContext<AppEnv>();
 		return c ? { 'http.request.id': c.get('requestId') } : {};
-	},
-	serializers: {
-		err: pino.stdSerializers.err
 	}
 });

@@ -10,7 +10,7 @@ import { extractBearerToken } from '../utils/bearer.js';
 import { forbidden, internal, unauthorized } from '../utils/http-error.js';
 import { requireUser } from './require-user.js';
 
-export type Scope = Record<string, string[]>;
+type Scope = Record<string, string[]>;
 
 export const LOGS_READ: Scope = { logs: ['read'] };
 
@@ -37,7 +37,7 @@ export function requireUserOrPersonalKey(required: Scope): MiddlewareHandler<Aut
 				body: { key: bearer, permissions: required }
 			});
 		} catch (err) {
-			throw internal('API key verification failed', undefined, err);
+			throw internal('API key verification failed', err);
 		}
 
 		if (!result.valid || !result.key) {

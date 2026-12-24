@@ -1,16 +1,14 @@
 import * as v from 'valibot';
 import { Hono } from 'hono';
 
-import { config } from '../../config.js';
 import { CONTENT_TYPE_JSON } from '../../constants.js';
 import type { KeyedEnv } from '../../env.js';
 import { describe } from '../../lib/openapi/describe.js';
-import { quickwitUrl } from '../../lib/quickwit/client.js';
 import { proxyToQuickwit } from '../../lib/quickwit/proxy.js';
 import { requireIngestKey } from '../../middleware/require-api-key.js';
 import { addLogAttrs } from '../../middleware/request-logging.js';
 import { NdjsonIngestResponse } from '../../schemas/responses/ingest.js';
-import { badRequest } from '../../utils/http-error.js';
+import { assertLogKey } from '../../services/api-key.service.js';
 
 /** Quickwit's counts for the request line; an unexpected body adds nothing. */
 function ingestOutcome(bodyBytes: ArrayBuffer): Record<string, number> {
@@ -49,22 +47,13 @@ export const ndjsonRouter = new Hono<KeyedEnv>().post(
 	async (c) => {
 		const apiKey = c.get('apiKey');
 		addLogAttrs(c, { 'rootprint.index.id': apiKey.indexId });
-		if (apiKey.indexId === config.traceIndexId) {
-			throw badRequest(
-				'This key targets the span store. Send spans to POST /v1/traces instead.',
-				'INDEX_IS_TRACE_INDEX'
-			);
-		}
-		const upstreamUrl = quickwitUrl(`/api/v1/${encodeURIComponent(apiKey.indexId)}/ingest`);
-		const contentType = c.req.header('content-type') ?? CONTENT_TYPE_JSON;
+		assertLogKey(apiKey);
 
-		const headers: Record<string, string> = { 'content-type': contentType };
-		const contentLength = c.req.header('content-length');
-		if (contentLength) headers['content-length'] = contentLength;
-		const contentEncoding = c.req.header('content-encoding');
-		if (contentEncoding) headers['content-encoding'] = contentEncoding;
-
-		const result = await proxyToQuickwit(c, { upstreamUrl, headers });
+		const result = await proxyToQuickwit(
+			c,
+			`/api/v1/${encodeURIComponent(apiKey.indexId)}/ingest`,
+			{ 'content-type': c.req.header('content-type') ?? CONTENT_TYPE_JSON }
+		);
 		if (result.status === 200) addLogAttrs(c, ingestOutcome(result.bodyBytes));
 
 		const respHeaders: Record<string, string> = {};

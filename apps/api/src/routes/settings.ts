@@ -51,9 +51,8 @@ export const settingsRouter = new Hono<AuthedEnv>()
 		describe({
 			tag: 'Auth settings',
 			summary: 'Set Google OAuth credentials',
-			rawResponses: {
-				'204': { description: 'Credentials saved' }
-			}
+			okStatus: 204,
+			okDescription: 'Credentials saved'
 		}),
 		validator('json', oauthCredentialsSchema),
 		async (c) => {
@@ -67,9 +66,8 @@ export const settingsRouter = new Hono<AuthedEnv>()
 		describe({
 			tag: 'Auth settings',
 			summary: 'Delete Google OAuth credentials',
-			rawResponses: {
-				'204': { description: 'Credentials deleted' }
-			}
+			okStatus: 204,
+			okDescription: 'Credentials deleted'
 		}),
 		async (c) => {
 			await deleteGoogleAuthCredentials(db);
@@ -82,9 +80,8 @@ export const settingsRouter = new Hono<AuthedEnv>()
 		describe({
 			tag: 'Auth settings',
 			summary: 'Set Google allowed domains',
-			rawResponses: {
-				'204': { description: 'Allowed domains saved' }
-			}
+			okStatus: 204,
+			okDescription: 'Allowed domains saved'
 		}),
 		validator('json', googleAllowedDomainsSchema),
 		async (c) => {
@@ -106,7 +103,8 @@ export const settingsRouter = new Hono<AuthedEnv>()
 		describe({
 			tag: 'Auth settings',
 			summary: 'Set GitHub OAuth credentials',
-			rawResponses: { '204': { description: 'Credentials saved' } }
+			okStatus: 204,
+			okDescription: 'Credentials saved'
 		}),
 		validator('json', oauthCredentialsSchema),
 		async (c) => {
@@ -120,7 +118,8 @@ export const settingsRouter = new Hono<AuthedEnv>()
 		describe({
 			tag: 'Auth settings',
 			summary: 'Delete GitHub OAuth credentials',
-			rawResponses: { '204': { description: 'Credentials deleted' } }
+			okStatus: 204,
+			okDescription: 'Credentials deleted'
 		}),
 		async (c) => {
 			await deleteGitHubAuthCredentials(db);
@@ -133,7 +132,8 @@ export const settingsRouter = new Hono<AuthedEnv>()
 		describe({
 			tag: 'Auth settings',
 			summary: 'Set GitHub allowed organizations',
-			rawResponses: { '204': { description: 'Allowed orgs saved' } }
+			okStatus: 204,
+			okDescription: 'Allowed orgs saved'
 		}),
 		validator('json', githubAllowedOrgsSchema),
 		async (c) => {
@@ -158,7 +158,8 @@ export const settingsRouter = new Hono<AuthedEnv>()
 			description:
 				'Fetches <issuer>/.well-known/openid-configuration before saving. A 400 with code OIDC_DISCOVERY_FAILED means nothing was written. A 409 with code OIDC_MANAGED_BY_ENV means the OIDC_* environment variables are set.',
 			errors: [409],
-			rawResponses: { '204': { description: 'Credentials saved' } }
+			okStatus: 204,
+			okDescription: 'Credentials saved'
 		}),
 		validator('json', oidcCredentialsSchema),
 		async (c) => {
@@ -176,7 +177,8 @@ export const settingsRouter = new Hono<AuthedEnv>()
 			tag: 'Auth settings',
 			summary: 'Delete OpenID Connect credentials',
 			errors: [409],
-			rawResponses: { '204': { description: 'Credentials deleted' } }
+			okStatus: 204,
+			okDescription: 'Credentials deleted'
 		}),
 		async (c) => {
 			assertOidcNotManagedByEnv();
@@ -192,7 +194,8 @@ export const settingsRouter = new Hono<AuthedEnv>()
 			summary: 'Enable or disable email/password sign-in',
 			description:
 				'Invite and password-reset links do not provide a sign-in path while disabled. Nothing checks that an external provider is usable first.',
-			rawResponses: { '204': { description: 'Saved' } }
+			okStatus: 204,
+			okDescription: 'Saved'
 		}),
 		validator('json', passwordSignInSchema),
 		async (c) => {

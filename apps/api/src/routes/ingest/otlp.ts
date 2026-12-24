@@ -5,11 +5,11 @@ import { config } from '../../config.js';
 import { CONTENT_TYPE_PROTOBUF } from '../../constants.js';
 import type { KeyedEnv } from '../../env.js';
 import { describe } from '../../lib/openapi/describe.js';
-import { quickwitUrl } from '../../lib/quickwit/client.js';
 import { proxyToQuickwit, readUpstreamMessage } from '../../lib/quickwit/proxy.js';
 import { requireIngestKey } from '../../middleware/require-api-key.js';
 import { addLogAttrs } from '../../middleware/request-logging.js';
-import { badRequest, HttpError, unsupportedMediaType } from '../../utils/http-error.js';
+import { assertLogKey } from '../../services/api-key.service.js';
+import { HttpError, unsupportedMediaType } from '../../utils/http-error.js';
 import { otlpSuccess, readPartialSuccess } from '../../utils/otlp-response.js';
 
 type Signal = 'logs' | 'traces';
@@ -18,13 +18,6 @@ const SIGNALS = {
 	logs: { pkg: 'logs', proto: 'Logs', docsHint: ' See /send-logs/otlp for details.' },
 	traces: { pkg: 'trace', proto: 'Trace', docsHint: '' }
 } as const satisfies Record<Signal, { pkg: string; proto: string; docsHint: string }>;
-
-function parseBaseMediaType(header: string | undefined): string | null {
-	if (!header) return null;
-	const [base] = header.split(';');
-	const trimmed = base?.trim().toLowerCase();
-	return trimmed ? trimmed : null;
-}
 
 const binary = (description: string) => ({
 	type: 'string' as const,
@@ -125,28 +118,17 @@ function signalHandler(signal: Signal): Handler<KeyedEnv> {
 		const destinationIndex = signal === 'traces' ? config.traceIndexId : apiKey.indexId;
 		addLogAttrs(c, { 'rootprint.index.id': destinationIndex });
 
-		const baseType = parseBaseMediaType(c.req.header('content-type'));
+		const baseType = c.req.header('content-type')?.split(';')[0].trim().toLowerCase();
 		if (baseType !== CONTENT_TYPE_PROTOBUF) {
 			throw unsupportedMediaType(unsupportedMessage, 'CONTENT_TYPE_UNSUPPORTED');
 		}
 
-		if (signal !== 'traces' && apiKey.indexId === config.traceIndexId) {
-			throw badRequest(
-				'This key targets the span store. Send spans to POST /v1/traces instead.',
-				'INDEX_IS_TRACE_INDEX'
-			);
-		}
-		const upstreamUrl = quickwitUrl(`/api/v1/otlp/v1/${signal}`);
-		const headers: Record<string, string> = {
+		if (signal === 'logs') assertLogKey(apiKey);
+
+		const result = await proxyToQuickwit(c, `/api/v1/otlp/v1/${signal}`, {
 			'content-type': CONTENT_TYPE_PROTOBUF,
 			[indexHeader]: destinationIndex
-		};
-		const contentLength = c.req.header('content-length');
-		if (contentLength) headers['content-length'] = contentLength;
-		const ce = c.req.header('content-encoding');
-		if (ce) headers['content-encoding'] = ce;
-
-		const result = await proxyToQuickwit(c, { upstreamUrl, headers });
+		});
 
 		if (result.status >= 400) {
 			// Preserve the upstream status: 413 and 429 mean different things to an exporter than 400.

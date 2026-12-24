@@ -9,6 +9,7 @@ import {
 import type { IndexSource, SourceDetail } from '../types.js';
 import type { QuickwitIndexMetadata } from './quickwit-index.service.js';
 import { conflict, notFound } from '../utils/http-error.js';
+import { asRecord, isRecord } from '../utils/record.js';
 import { withNotFound } from '../lib/quickwit/errors.js';
 import type { CreateSourceInput, UpdateSourceInput } from '../schemas/sources.js';
 import { getIndex as qwGetIndex } from './quickwit-index.service.js';
@@ -50,17 +51,10 @@ function buildSourceParams(
 				notifications: [{ type: 'sqs', queue_url: input.queueUrl, message_type: input.messageType }]
 			};
 		case 'kafka': {
-			const stored =
-				current?.client_params != null &&
-				typeof current.client_params === 'object' &&
-				!Array.isArray(current.client_params)
-					? (current.client_params as Record<string, unknown>)
-					: {};
-			const clientParams = input.clientParams
-				? current
-					? restoreSecrets(input.clientParams, stored)
-					: input.clientParams
-				: undefined;
+			const clientParams =
+				current && input.clientParams
+					? restoreSecrets(input.clientParams, asRecord(current.client_params))
+					: input.clientParams;
 			return {
 				topic: input.topic,
 				...(input.clientLogLevel ? { client_log_level: input.clientLogLevel } : {}),
@@ -91,10 +85,7 @@ function toSourceConfigRequest(
 	if (input.vrlScript) cfg.transform = { ...current?.transform, script: input.vrlScript };
 	else delete cfg.transform;
 
-	cfg.params = buildSourceParams(
-		input,
-		current ? ((current.params ?? {}) as Record<string, unknown>) : undefined
-	);
+	cfg.params = buildSourceParams(input, current && asRecord(current.params));
 	return cfg as unknown as SourceConfigRequest;
 }
 
@@ -152,22 +143,17 @@ function restoreSecrets(
 	return out;
 }
 
+const textOrNull = (value: unknown): string | null => (typeof value === 'string' ? value : null);
+
 export function projectSource(index: QuickwitIndexMetadata, sourceId: string): SourceDetail {
 	const source = index.sources.find((s) => s.sourceId === sourceId);
 	if (!source) throw notFound('Source not found');
 
-	const params = (source.params ?? {}) as Record<string, unknown>;
+	const params = asRecord(source.params);
 	const notifications = (params.notifications as Array<Record<string, unknown>> | undefined) ?? [];
 	const firstNotification = notifications[0] ?? {};
 	const hasUnsupportedConfig =
 		notifications.length > 1 || notifications.some((n) => n.type !== 'sqs');
-
-	const clientParams =
-		params.client_params != null &&
-		typeof params.client_params === 'object' &&
-		!Array.isArray(params.client_params)
-			? redactSecrets(params.client_params as Record<string, unknown>)
-			: null;
 
 	return {
 		sourceId: source.sourceId,
@@ -175,15 +161,14 @@ export function projectSource(index: QuickwitIndexMetadata, sourceId: string): S
 		enabled: source.enabled,
 		inputFormat: source.inputFormat,
 		numPipelines: source.numPipelines,
-		streamName: typeof params.stream_name === 'string' ? params.stream_name : null,
-		region: typeof params.region === 'string' ? params.region : null,
-		endpoint: typeof params.endpoint === 'string' ? params.endpoint : null,
-		queueUrl: typeof firstNotification.queue_url === 'string' ? firstNotification.queue_url : null,
-		messageType:
-			typeof firstNotification.message_type === 'string' ? firstNotification.message_type : null,
-		topic: typeof params.topic === 'string' ? params.topic : null,
-		clientLogLevel: typeof params.client_log_level === 'string' ? params.client_log_level : null,
-		clientParams,
+		streamName: textOrNull(params.stream_name),
+		region: textOrNull(params.region),
+		endpoint: textOrNull(params.endpoint),
+		queueUrl: textOrNull(firstNotification.queue_url),
+		messageType: textOrNull(firstNotification.message_type),
+		topic: textOrNull(params.topic),
+		clientLogLevel: textOrNull(params.client_log_level),
+		clientParams: isRecord(params.client_params) ? redactSecrets(params.client_params) : null,
 		enableBackfillMode:
 			typeof params.enable_backfill_mode === 'boolean' ? params.enable_backfill_mode : null,
 		vrlScript: source.vrlScript,

@@ -8,12 +8,16 @@ import { intEnv, optionalUrlEnv, requireEnv, requireUrlEnv } from './utils/requi
 const repoRootEnv = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../.env');
 loadEnv({ path: repoRootEnv });
 
+const origin = requireUrlEnv('ORIGIN');
+const frontendUrl = optionalUrlEnv('FRONTEND_URL');
+
 export const config = {
 	databaseUrl: requireEnv('DATABASE_URL'),
-	origin: requireUrlEnv('ORIGIN'),
+	origin,
 	quickwitUrl: requireUrlEnv('QUICKWIT_URL'),
 	traceIndexId: process.env.TRACE_INDEX_ID || 'otel-traces-v0_9',
-	frontendUrl: optionalUrlEnv('FRONTEND_URL'),
+	frontendUrl,
+	trustedOrigins: frontendUrl ? [origin, frontendUrl] : [origin],
 	port: intEnv('PORT', 8282),
 	trustedProxyHops: intEnv('TRUST_PROXY_HOPS', 0),
 	rateLimitWindowMs: intEnv('RATE_LIMIT_WINDOW_MS', 60_000),

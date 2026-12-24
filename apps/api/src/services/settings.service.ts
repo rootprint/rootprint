@@ -10,7 +10,12 @@ import type {
 	OidcAuthSettings
 } from '../schemas/responses/settings.js';
 import { oidcCredentialsSchema } from '../schemas/settings.js';
-import type { OAuthCredentialsInput, OidcCredentialsInput } from '../schemas/settings.js';
+import type {
+	GitHubAllowedOrgsInput,
+	GoogleAllowedDomainsInput,
+	OAuthCredentialsInput,
+	OidcCredentialsInput
+} from '../schemas/settings.js';
 import { conflict } from '../utils/http-error.js';
 import type { OidcTokenAuth } from './oidc.service.js';
 
@@ -117,7 +122,7 @@ function credentialsFrom(
  * The OIDC provider from `OIDC_*`, which wins over anything saved in the admin UI. Read on
  * every call, like BETTER_AUTH_SECRET; an empty value counts as unset.
  */
-export function oidcFromEnv(): OidcCredentialsInput | undefined {
+function oidcFromEnv(): OidcCredentialsInput | undefined {
 	const input = {
 		issuerUrl: process.env.OIDC_ISSUER_URL ?? '',
 		clientId: process.env.OIDC_CLIENT_ID ?? '',
@@ -169,7 +174,7 @@ export async function getGoogleAuthStatus(db: Db): Promise<GoogleAuthSettings> {
 
 export async function putGoogleAuthCredentials(
 	db: Db,
-	input: { clientId: string; clientSecret: string }
+	input: OAuthCredentialsInput
 ): Promise<void> {
 	await putValues(db, {
 		[GOOGLE_CLIENT_ID]: input.clientId,
@@ -185,7 +190,7 @@ export async function deleteGoogleAuthCredentials(db: Db): Promise<void> {
 
 export async function putGoogleAuthAllowedDomains(
 	db: Db,
-	input: { allowedDomains: string[] }
+	input: GoogleAllowedDomainsInput
 ): Promise<void> {
 	await putValues(db, { [GOOGLE_ALLOWED_DOMAINS]: JSON.stringify(input.allowedDomains) });
 }
@@ -204,7 +209,7 @@ export async function getGitHubAuthStatus(db: Db): Promise<GitHubAuthSettings> {
 
 export async function putGitHubAuthCredentials(
 	db: Db,
-	input: { clientId: string; clientSecret: string }
+	input: OAuthCredentialsInput
 ): Promise<void> {
 	await putValues(db, {
 		[GITHUB_CLIENT_ID]: input.clientId,
@@ -220,7 +225,7 @@ export async function deleteGitHubAuthCredentials(db: Db): Promise<void> {
 
 export async function putGitHubAuthAllowedOrgs(
 	db: Db,
-	input: { allowedOrgs: string[] }
+	input: GitHubAllowedOrgsInput
 ): Promise<void> {
 	await putValues(db, { [GITHUB_ALLOWED_ORGS]: JSON.stringify(input.allowedOrgs) });
 }

@@ -44,7 +44,6 @@ export function quickwitErrorToHttp(err: QuickwitError): HttpError {
 			return serviceUnavailable(
 				'Search backend is temporarily unavailable — please retry',
 				'UPSTREAM_UNAVAILABLE',
-				undefined,
 				err
 			);
 	}

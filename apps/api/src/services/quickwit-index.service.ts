@@ -3,7 +3,7 @@ import { NotFoundError, isFastFieldEnabled } from '@rootprint-io/quickwit-js';
 import type { DynamicMapping } from '../types.js';
 import type { IndexField } from '../schemas/responses/indexes.js';
 
-export type QuickwitSource = {
+type QuickwitSource = {
 	sourceId: string;
 	sourceType: string;
 	enabled: boolean;
