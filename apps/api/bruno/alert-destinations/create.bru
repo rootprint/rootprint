@@ -1,0 +1,19 @@
+meta {
+  name: Create Alert Destination
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/alert-destinations
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Ops webhook",
+    "type": "webhook",
+    "url": "http://localhost:9000/hook"
+  }
+}

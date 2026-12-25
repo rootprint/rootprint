@@ -1,0 +1,11 @@
+meta {
+  name: Delete Alert Destination
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/api/alert-destinations/{{destinationId}}
+  body: none
+  auth: none
+}

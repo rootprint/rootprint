@@ -43,6 +43,15 @@ test('every admin-only route is 403 for a member', async () => {
 		['POST', '/api/users', { email: 'x@example.com', name: 'X', role: 'admin' }],
 		['GET', '/api/service-accounts'],
 		['POST', '/api/service-accounts', { name: 'evil' }],
+		['GET', '/api/alert-destinations'],
+		[
+			'POST',
+			'/api/alert-destinations',
+			{ name: 'evil', type: 'webhook', url: 'https://example.com' }
+		],
+		['PATCH', '/api/alert-destinations/1', { name: 'evil' }],
+		['DELETE', '/api/alert-destinations/1'],
+		['POST', '/api/alert-destinations/1/test'],
 		['GET', '/api/api-keys'],
 		['POST', '/api/api-keys', { name: 'evil', indexId: 'app-logs' }],
 		['GET', '/api/indexes/app-logs/describe'],

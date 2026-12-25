@@ -1,0 +1,11 @@
+meta {
+  name: Send Test Message
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/alert-destinations/{{destinationId}}/test
+  body: none
+  auth: none
+}
