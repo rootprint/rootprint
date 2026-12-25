@@ -3,10 +3,13 @@ import { authClient } from '#lib/auth-client.js';
 import type { PersonalApiKey } from '#lib/types.js';
 import type { PageLoad } from './$types';
 
+// Never throws: creating an API key reloads this page's data, and an error page would replace the
+// dialog showing the new key, which can't be shown again.
 async function loadHasPassword(): Promise<boolean | 'unknown'> {
 	try {
-		const result = await authClient.listAccounts();
-		return (result?.data ?? []).some((a) => a.providerId === 'credential');
+		const { data, error } = await authClient.listAccounts();
+		if (error) throw error;
+		return data.some((a) => a.providerId === 'credential');
 	} catch (e) {
 		console.warn('[profile] could not determine sign-in method', e);
 		return 'unknown';

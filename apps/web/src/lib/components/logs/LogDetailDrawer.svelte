@@ -33,36 +33,15 @@
 	const MAX_SHARE_PAYLOAD_BYTES = 64 * 1024;
 
 	const DRAWER_WIDTH_KEY = 'rootprint:drawer-width';
-	const MIN_DRAWER_WIDTH = 400;
-	const MAX_DRAWER_WIDTH_FRACTION = 0.9;
-	const DEFAULT_DRAWER_FRACTION = 0.5;
 
-	function clampWidth(px: number, viewport: number): number {
-		// Never let the floor exceed the viewport itself — on narrow windows the
-		// drawer would otherwise overflow and break the ARIA range invariant.
-		const min = Math.min(MIN_DRAWER_WIDTH, viewport);
-		const max = Math.max(min, Math.floor(viewport * MAX_DRAWER_WIDTH_FRACTION));
-		return Math.min(max, Math.max(min, Math.round(px)));
-	}
-
-	function readStoredWidth(): number | null {
-		const raw = readString(DRAWER_WIDTH_KEY);
-		if (raw === null) return null;
-		const parsed = Number(raw);
-		return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
-	}
-
-	function persistWidth(px: number): void {
-		writeString(DRAWER_WIDTH_KEY, String(px));
-	}
-
+	// Mounted once per open, so everything below starts fresh with each opened log.
 	let {
 		hit,
 		onClose,
 		onReplaceHit,
 		store
 	}: {
-		hit: LogHit | null;
+		hit: LogHit;
 		onClose: () => void;
 		onReplaceHit: (hit: LogHit) => void;
 		store: SearchStore;
@@ -72,47 +51,24 @@
 	// Owned here because a Context row click switches tabs, which unmounts ContextPane.
 	let contextScope = $state<ContextScope>('service');
 	let contextCustomFields = $state<string[]>([]);
-	const contextFields = $derived(
-		hit && store.fieldConfig ? scopeFields(hit.raw, store.fieldConfig) : []
-	);
+	const contextFields = $derived(store.fieldConfig ? scopeFields(hit.raw, store.fieldConfig) : []);
 
 	// Runs on every anchor change, on any tab, so a dropped preset never comes back. Pre, so
 	// ContextPane's loader sees the result.
 	$effect.pre(() => {
-		const hasConfig = store.fieldConfig !== null;
-		const anchor = hit;
 		const fields = contextFields;
 		untrack(() => {
-			if (!anchor) {
-				contextScope = 'service';
-				contextCustomFields = [];
-				return;
-			}
-			if (!hasConfig) return;
 			contextScope = resolveScope(contextScope, availableScopes(fields));
 			const kept = contextCustomFields.filter((f) => fields.some((p) => p.field === f));
 			if (kept.length !== contextCustomFields.length) contextCustomFields = kept;
 		});
 	});
 
-	// Logs left through a Context row click, for Back. Any other log change clears it.
+	// Logs left through a Context row click, for Back.
 	let contextTrail = $state.raw<LogHit[]>([]);
-	let ownNavigation = false;
-
-	$effect.pre(() => {
-		const anchor = hit;
-		untrack(() => {
-			if (anchor === null || !ownNavigation) contextTrail = [];
-			ownNavigation = false;
-		});
-	});
 
 	function goTo(next: LogHit, tab: DrawerTab): void {
-		// The same log runs no anchor effect, so the flag would outlive this call.
-		if (next !== hit) {
-			ownNavigation = true;
-			onReplaceHit(next);
-		}
+		onReplaceHit(next);
 		activeTab = tab;
 		queueMicrotask(() => dialogRef?.focus());
 	}
@@ -126,13 +82,13 @@
 
 	const traceback = $derived.by((): unknown => {
 		const path = store.fieldConfig?.tracebackField;
-		if (!path || !hit) return undefined;
+		if (!path) return undefined;
 		return getByPath(hit.raw, path);
 	});
 	const hasTraceback = $derived(traceback != null && traceback !== '');
 	const traceId = $derived.by((): string | null => {
 		const path = store.fieldConfig?.traceIdField;
-		if (!path || !hit) return null;
+		if (!path) return null;
 		const v = getByPath(hit.raw, path);
 		const id = typeof v === 'string' ? v.toLowerCase() : v;
 		return isTraceId(id) ? id : null;
@@ -155,28 +111,13 @@
 	});
 
 	let dialogRef: HTMLDivElement | null = $state(null);
-	let previousFocus: HTMLElement | null = null;
+	const previousFocus = document.activeElement as HTMLElement | null;
 
-	let widthPx = $state<number>(0);
-	let viewportWidth = $state<number>(0);
+	// Null until the user drags; the style clamps whatever is stored to the window.
+	let widthPx = $state<number | null>(Number(readString(DRAWER_WIDTH_KEY)) || null);
 	let dragging = $state(false);
 	let dragStartX = 0;
 	let dragStartWidth = 0;
-
-	$effect(() => {
-		const vw = window.innerWidth;
-		viewportWidth = vw;
-		const stored = readStoredWidth();
-		widthPx =
-			stored !== null ? clampWidth(stored, vw) : clampWidth(vw * DEFAULT_DRAWER_FRACTION, vw);
-
-		function onResize(): void {
-			viewportWidth = window.innerWidth;
-			widthPx = clampWidth(widthPx, viewportWidth);
-		}
-		window.addEventListener('resize', onResize);
-		return () => window.removeEventListener('resize', onResize);
-	});
 
 	// Body decoration follows `dragging` reactively so it can't leak if pointerup/
 	// pointercancel is missed (devtools, alt-tab, drag-outside-window).
@@ -189,23 +130,8 @@
 	});
 
 	$effect(() => {
-		if (!hit) return;
-		const alreadyLocked = document.body.classList.contains('overflow-hidden');
 		document.body.classList.add('overflow-hidden');
-		return () => {
-			if (!alreadyLocked) document.body.classList.remove('overflow-hidden');
-		};
-	});
-
-	let prevHit: LogHit | null = null;
-	$effect(() => {
-		const opened = hit !== null && prevHit === null;
-		prevHit = hit;
-		if (!opened) return;
-		activeTab = 'parameters';
-		selectedSpanId = null;
-		previousFocus = document.activeElement as HTMLElement | null;
-		queueMicrotask(() => dialogRef?.focus());
+		return () => document.body.classList.remove('overflow-hidden');
 	});
 
 	$effect(() => {
@@ -227,14 +153,13 @@
 	const focusOnCreate = (node: HTMLElement) => node.focus();
 
 	function handleKeydown(e: KeyboardEvent) {
-		if (!hit || e.key !== 'Escape') return;
+		if (e.key !== 'Escape') return;
 		e.preventDefault();
 		if (selectedSpanId !== null) closeSpan();
 		else close();
 	}
 
 	async function shareLog(): Promise<string | undefined> {
-		if (!hit || !store.fieldConfig) return;
 		const indexId = store.selectedIndex;
 		const startTime = store.resolvedStartTs;
 		const endTime = store.resolvedEndTs;
@@ -264,30 +189,28 @@
 	}
 
 	function handleHandlePointerDown(e: PointerEvent): void {
+		if (!dialogRef) return;
 		const target = e.currentTarget as HTMLElement;
 		target.setPointerCapture(e.pointerId);
 		dragging = true;
 		dragStartX = e.clientX;
-		dragStartWidth = widthPx;
+		dragStartWidth = dialogRef.offsetWidth;
 	}
 
 	function handleHandlePointerMove(e: PointerEvent): void {
 		if (!dragging) return;
-		const delta = dragStartX - e.clientX; // moving left widens the right-anchored drawer
-		widthPx = clampWidth(dragStartWidth + delta, viewportWidth);
+		widthPx = dragStartWidth + dragStartX - e.clientX; // moving left widens the right-anchored drawer
 	}
 
-	function handleHandlePointerUp(e: PointerEvent): void {
+	function handleHandlePointerUp(): void {
 		if (!dragging) return;
-		const target = e.currentTarget as HTMLElement;
-		if (target.hasPointerCapture(e.pointerId)) target.releasePointerCapture(e.pointerId);
 		dragging = false;
-		persistWidth(widthPx);
+		if (dialogRef) writeString(DRAWER_WIDTH_KEY, String(dialogRef.offsetWidth));
 	}
 
 	function resetWidth(): void {
 		removeKey(DRAWER_WIDTH_KEY);
-		widthPx = clampWidth(viewportWidth * DEFAULT_DRAWER_FRACTION, viewportWidth);
+		widthPx = null;
 	}
 </script>
 
@@ -314,136 +237,135 @@
 	{/if}
 {/snippet}
 
-{#if hit && store.fieldConfig && widthPx > 0}
+<button
+	type="button"
+	class="bg-base-content/40 fixed inset-0 z-40"
+	aria-label="Close detail"
+	onclick={close}
+></button>
+
+<div
+	bind:this={dialogRef}
+	tabindex={-1}
+	class="border-line bg-base-100 fixed top-0 right-0 z-50 flex h-full max-w-full flex-col border-l shadow-lg outline-none"
+	style="width: clamp(400px, {widthPx === null ? '50vw' : `${widthPx}px`}, 90vw)"
+	role="dialog"
+	aria-modal="true"
+	aria-labelledby="log-detail-title"
+	{@attach focusOnCreate}
+>
+	<!-- Mouse-only affordance with no keyboard equivalent, so aria-hidden + tabindex="-1" is deliberate. -->
 	<button
 		type="button"
-		class="bg-base-content/40 fixed inset-0 z-40"
-		aria-label="Close detail"
-		onclick={close}
-	></button>
+		tabindex="-1"
+		aria-hidden="true"
+		title="Drag to resize · double-click to reset"
+		class={[
+			'border-line bg-base-100 text-muted hover:bg-base-200 hover:text-base-content rounded-box absolute top-1/2 left-0 -ml-2 flex h-8 w-4 -translate-x-full -translate-y-1/2 cursor-ew-resize items-center justify-center border transition-colors',
+			dragging && 'bg-base-200 text-base-content'
+		]}
+		onpointerdown={handleHandlePointerDown}
+		onpointermove={handleHandlePointerMove}
+		onpointerup={handleHandlePointerUp}
+		onpointercancel={handleHandlePointerUp}
+		ondblclick={resetWidth}
+	>
+		<GripVertical class="size-3" aria-hidden="true" />
+	</button>
+
+	<DrawerHeader
+		{hit}
+		{activeTab}
+		{hasTraceback}
+		hasTrace={traceId !== null}
+		meta={traceSummary}
+		onTabChange={(t) => {
+			activeTab = t;
+			selectedSpanId = null;
+		}}
+		onShare={shareLog}
+		onBack={contextTrail.length > 0 ? back : undefined}
+		onClose={close}
+	/>
 
 	<div
-		bind:this={dialogRef}
-		tabindex={-1}
-		class="border-line bg-base-100 fixed top-0 right-0 z-50 flex h-full max-w-full flex-col border-l shadow-lg outline-none"
-		style="width: {widthPx}px"
-		role="dialog"
-		aria-modal="true"
-		aria-labelledby="log-detail-title"
+		class="min-h-0 flex-1"
+		role="tabpanel"
+		id={`drawer-panel-${activeTab}`}
+		aria-labelledby={`drawer-tab-${activeTab}`}
 	>
-		<!-- Mouse-only affordance with no keyboard equivalent, so aria-hidden + tabindex="-1" is deliberate. -->
-		<button
-			type="button"
-			tabindex="-1"
-			aria-hidden="true"
-			title="Drag to resize · double-click to reset"
-			class={[
-				'border-line bg-base-100 text-muted hover:bg-base-200 hover:text-base-content rounded-box absolute top-1/2 left-0 -ml-2 flex h-8 w-4 -translate-x-full -translate-y-1/2 cursor-ew-resize items-center justify-center border transition-colors',
-				dragging && 'bg-base-200 text-base-content'
-			]}
-			onpointerdown={handleHandlePointerDown}
-			onpointermove={handleHandlePointerMove}
-			onpointerup={handleHandlePointerUp}
-			onpointercancel={handleHandlePointerUp}
-			ondblclick={resetWidth}
-		>
-			<GripVertical class="size-3" aria-hidden="true" />
-		</button>
-
-		<DrawerHeader
-			{hit}
-			{activeTab}
-			{hasTraceback}
-			hasTrace={traceId !== null}
-			meta={traceSummary}
-			onTabChange={(t) => {
-				activeTab = t;
-				selectedSpanId = null;
-			}}
-			onShare={shareLog}
-			onBack={contextTrail.length > 0 ? back : undefined}
-			onClose={close}
-		/>
-
-		<div
-			class="min-h-0 flex-1"
-			role="tabpanel"
-			id={`drawer-panel-${activeTab}`}
-			aria-labelledby={`drawer-tab-${activeTab}`}
-		>
-			{#if activeTab === 'parameters'}
-				<ParametersPane {hit} {store} />
-			{:else if activeTab === 'traceback'}
-				<TracebackPane value={traceback} />
-			{:else if activeTab === 'trace'}
-				{#await traceLoad?.model}
-					<div role="status" class="flex h-full items-center justify-center">
-						<span class="loading loading-spinner loading-sm"></span>
-						<span class="sr-only">Loading trace</span>
-					</div>
-				{:then model}
-					{#if model}
-						{@const span = selectedSpanId ? model.byId.get(selectedSpanId) : undefined}
-						<TracePane
-							{model}
-							{selectedSpanId}
-							onSelectSpan={(id) => (selectedSpanId = id)}
-							onReload={() => traceId && loadTrace(traceId)}
-						/>
-						{#if span}
-							<!-- Positioned against the fixed dialog; the strip left uncovered keeps the drawer in view. -->
-							<div
-								tabindex="-1"
-								class="border-line bg-base-100 absolute inset-y-0 right-0 z-10 w-[88%] border-l shadow-lg outline-none"
-								aria-label="Span detail"
-								role="region"
-								{@attach focusOnCreate}
-							>
-								<SpanDetailPane
-									{span}
-									resources={model.resources}
-									traceStartMicros={model.traceStartMicros}
-									onSelectSpan={(id) => (selectedSpanId = id)}
-									onClose={closeSpan}
-									logsHref={null}
-								/>
-							</div>
-						{/if}
-					{/if}
-				{:catch e}
-					<div
-						role="alert"
-						class="flex h-full flex-col items-center justify-center gap-3 px-6 text-center"
-					>
-						<p class="text-warning-ink text-sm">
-							{e instanceof Error ? e.message : 'Failed to load trace'}
-						</p>
-						<button
-							type="button"
-							class="btn btn-sm btn-ghost gap-1.5"
-							onclick={() => traceId && loadTrace(traceId)}
+		{#if activeTab === 'parameters'}
+			<ParametersPane {hit} {store} />
+		{:else if activeTab === 'traceback'}
+			<TracebackPane value={traceback} />
+		{:else if activeTab === 'trace'}
+			{#await traceLoad?.model}
+				<div role="status" class="flex h-full items-center justify-center">
+					<span class="loading loading-spinner loading-sm"></span>
+					<span class="sr-only">Loading trace</span>
+				</div>
+			{:then model}
+				{#if model}
+					{@const span = selectedSpanId ? model.byId.get(selectedSpanId) : undefined}
+					<TracePane
+						{model}
+						{selectedSpanId}
+						onSelectSpan={(id) => (selectedSpanId = id)}
+						onReload={() => traceId && loadTrace(traceId)}
+					/>
+					{#if span}
+						<!-- Positioned against the fixed dialog; the strip left uncovered keeps the drawer in view. -->
+						<div
+							tabindex="-1"
+							class="border-line bg-base-100 absolute inset-y-0 right-0 z-10 w-[88%] border-l shadow-lg outline-none"
+							aria-label="Span detail"
+							role="region"
+							{@attach focusOnCreate}
 						>
-							<RotateCw class="size-3.5" aria-hidden="true" />
-							Try again
-						</button>
-					</div>
-				{/await}
-			{:else if activeTab === 'context'}
-				<ContextPane
-					{hit}
-					{store}
-					fields={contextFields}
-					bind:scope={contextScope}
-					bind:customFields={contextCustomFields}
-					onCloseDrawer={close}
-					onReplaceHit={(h) => {
-						if (h !== hit) contextTrail = [...contextTrail, hit];
-						goTo(h, 'parameters');
-					}}
-				/>
-			{:else}
-				<JsonPane raw={hit.raw} />
-			{/if}
-		</div>
+							<SpanDetailPane
+								{span}
+								resources={model.resources}
+								traceStartMicros={model.traceStartMicros}
+								onSelectSpan={(id) => (selectedSpanId = id)}
+								onClose={closeSpan}
+								logsHref={null}
+							/>
+						</div>
+					{/if}
+				{/if}
+			{:catch e}
+				<div
+					role="alert"
+					class="flex h-full flex-col items-center justify-center gap-3 px-6 text-center"
+				>
+					<p class="text-warning-ink text-sm">
+						{e instanceof Error ? e.message : 'Failed to load trace'}
+					</p>
+					<button
+						type="button"
+						class="btn btn-sm btn-ghost gap-1.5"
+						onclick={() => traceId && loadTrace(traceId)}
+					>
+						<RotateCw class="size-3.5" aria-hidden="true" />
+						Try again
+					</button>
+				</div>
+			{/await}
+		{:else if activeTab === 'context'}
+			<ContextPane
+				{hit}
+				{store}
+				fields={contextFields}
+				bind:scope={contextScope}
+				bind:customFields={contextCustomFields}
+				onCloseDrawer={close}
+				onReplaceHit={(h) => {
+					if (h !== hit) contextTrail = [...contextTrail, hit];
+					goTo(h, 'parameters');
+				}}
+			/>
+		{:else}
+			<JsonPane raw={hit.raw} />
+		{/if}
 	</div>
-{/if}
+</div>

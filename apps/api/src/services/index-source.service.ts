@@ -45,11 +45,21 @@ function buildSourceParams(
 				...(input.region ? { region: input.region } : {}),
 				...(input.endpoint ? { endpoint: input.endpoint } : {})
 			};
-		case 'file':
+		case 'file': {
+			// Quickwit allows exactly one; spread it to keep settings the form doesn't show.
+			const [stored] = (current?.notifications as Record<string, unknown>[] | undefined) ?? [];
 			return {
 				...current,
-				notifications: [{ type: 'sqs', queue_url: input.queueUrl, message_type: input.messageType }]
+				notifications: [
+					{
+						...stored,
+						type: 'sqs',
+						queue_url: input.queueUrl,
+						message_type: input.messageType
+					}
+				]
 			};
+		}
 		case 'kafka': {
 			const clientParams =
 				current && input.clientParams

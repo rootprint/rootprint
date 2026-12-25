@@ -87,10 +87,6 @@ function toFieldMapping(input: FieldMappingInput, timestampField: string): Field
 	return fm as unknown as FieldMapping;
 }
 
-function sameStringSet(a: string[], b: string[]): boolean {
-	return new Set(a).symmetricDifference(new Set(b)).size === 0;
-}
-
 export function toCreateIndexRequest(input: CreateIndexInput): CreateIndexRequest {
 	const docMapping: DocMapping = {
 		field_mappings: input.fieldMappings.map((f) => toFieldMapping(f, input.timestampField)),
@@ -147,65 +143,30 @@ export function toUpdateIndexRequest(
 ): CreateIndexRequest {
 	const doc = cfg.doc_mapping;
 
-	const desiredDynamicMapping =
-		input.mode === 'dynamic' ? (input.dynamicMapping ?? DYNAMIC_MAPPING_DEFAULTS) : null;
-	const dynamicMappingChanged = !sameDynamicMapping(
-		toComparableDynamicMapping(doc.dynamic_mapping) ?? DYNAMIC_MAPPING_DEFAULTS,
-		desiredDynamicMapping ?? DYNAMIC_MAPPING_DEFAULTS
-	);
-
-	// Quickwit serializes an unset partition key as '' and defaults max_num_partitions
-	// to 200, so compare against those to avoid rewriting a config that didn't change.
-	const partitioningChanged =
-		(doc.partition_key ?? '') !== (input.partitionKey ?? '') ||
-		(doc.max_num_partitions ?? 200) !== (input.maxNumPartitions ?? 200);
-
-	const docChanged =
-		input.newFieldMappings.length > 0 ||
-		dynamicMappingChanged ||
-		partitioningChanged ||
-		(doc.mode ?? 'dynamic') !== input.mode ||
-		(doc.store_source ?? false) !== input.storeSource ||
-		(doc.index_field_presence ?? false) !== input.indexFieldPresence ||
-		!sameStringSet(doc.tag_fields ?? [], input.tagFields);
-
-	let docMapping: DocMapping;
-	if (docChanged) {
-		const ts = doc.timestamp_field ?? '';
-		docMapping = {
-			...doc,
-			mode: input.mode,
-			store_source: input.storeSource,
-			index_field_presence: input.indexFieldPresence,
-			tag_fields: input.tagFields,
-			field_mappings: [
-				...(doc.field_mappings ?? []),
-				...input.newFieldMappings.map((f) => toFieldMapping(f, ts))
-			]
-		};
-		if (dynamicMappingChanged || input.mode !== 'dynamic') {
-			if (
-				desiredDynamicMapping &&
-				!sameDynamicMapping(desiredDynamicMapping, DYNAMIC_MAPPING_DEFAULTS)
-			) {
-				docMapping.dynamic_mapping = toDynamicMapping(desiredDynamicMapping);
-			} else {
-				delete docMapping.dynamic_mapping;
-			}
-		}
-		if (input.partitionKey) {
-			docMapping.partition_key = input.partitionKey;
-			if (input.maxNumPartitions !== null) {
-				docMapping.max_num_partitions = input.maxNumPartitions;
-			} else {
-				delete docMapping.max_num_partitions;
-			}
-		} else {
-			delete docMapping.partition_key;
-			delete docMapping.max_num_partitions;
+	// Quickwit compares this with the current mapping and starts a new one only if something changed.
+	const docMapping: DocMapping = {
+		...doc,
+		mode: input.mode,
+		store_source: input.storeSource,
+		index_field_presence: input.indexFieldPresence,
+		tag_fields: input.tagFields,
+		// Undefined keys drop out of the JSON, which unsets them.
+		partition_key: input.partitionKey ?? undefined,
+		max_num_partitions: input.maxNumPartitions ?? undefined,
+		field_mappings: [
+			...(doc.field_mappings ?? []),
+			...input.newFieldMappings.map((f) => toFieldMapping(f, doc.timestamp_field ?? ''))
+		]
+	};
+	if (input.mode === 'dynamic') {
+		const current = toComparableDynamicMapping(doc.dynamic_mapping) ?? DYNAMIC_MAPPING_DEFAULTS;
+		const desired = input.dynamicMapping ?? DYNAMIC_MAPPING_DEFAULTS;
+		// An unchanged mapping stays as Quickwit sent it: the form can't show a custom tokenizer.
+		if (!sameDynamicMapping(current, desired)) {
+			docMapping.dynamic_mapping = toDynamicMapping(desired);
 		}
 	} else {
-		docMapping = { ...doc };
+		delete docMapping.dynamic_mapping;
 	}
 	delete docMapping.doc_mapping_uid;
 

@@ -26,6 +26,8 @@
 		xRange: [number, number];
 		series: ChartSeries[];
 		formatValue: (value: number) => string;
+		/** Tooltip values, where they should be more exact than the axis. */
+		formatTooltip?: (value: number) => string;
 		height: number;
 		curve?: 'linear' | 'spline';
 		/** Draws every series as bars centred on each bucket start instead of lines. */
@@ -48,6 +50,7 @@
 		xRange,
 		series,
 		formatValue,
+		formatTooltip = formatValue,
 		height,
 		curve = 'linear',
 		bars = false,
@@ -182,7 +185,7 @@
 						{#each series as s, i (s.key)}
 							{#if visible[i]}
 								{@const value = s.values[idx]}
-								<TooltipRow color={colors[i]} value={value === null ? '—' : formatValue(value)}>
+								<TooltipRow color={colors[i]} value={value === null ? '—' : formatTooltip(value)}>
 									<span class="text-muted">{s.label}</span>
 								</TooltipRow>
 							{/if}

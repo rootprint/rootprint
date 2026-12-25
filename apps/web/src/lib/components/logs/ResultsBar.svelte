@@ -2,12 +2,15 @@
 	import { Download, ListCollapse } from 'lucide-svelte';
 	import ExportDialog from './ExportDialog.svelte';
 	import DisplaySettings from './DisplaySettings.svelte';
+	import type { ExportSearch } from '#lib/api/exports.js';
+	import type { ExportFormat } from 'api/types';
 	import type { SearchStore } from '#lib/components/logs/search.svelte.js';
 	import { formatDurationMicros } from '#lib/utils/format.js';
 
 	let { store }: { store: SearchStore } = $props();
 
-	let exportOpen = $state(false);
+	let exportRequest = $state.raw<{ search: ExportSearch; numHits: number | null } | null>(null);
+	let exportFormat = $state<ExportFormat>('json');
 
 	const counting = $derived(store.hitsStatus === 'fresh' || store.histogramStatus === 'fresh');
 	const numClass = $derived(counting ? 'text-subtle' : 'text-base-content');
@@ -15,12 +18,14 @@
 	const total = $derived(
 		store.histogramStatus === 'fresh' ? null : (store.histogram?.totalDocCount ?? null)
 	);
+	const exportSearch = $derived.by<ExportSearch | null>(() => {
+		const { selectedIndex: indexId, composedQuery: query } = store;
+		const { resolvedStartTs: startTs, resolvedEndTs: endTs } = store;
+		if (indexId === null || startTs === undefined || endTs === undefined) return null;
+		return { indexId, query, startTs, endTs };
+	});
 	const exportDisabled = $derived(
-		store.hitsStatus === 'fresh' ||
-			total === 0 ||
-			store.selectedIndex === null ||
-			store.resolvedStartTs === undefined ||
-			store.resolvedEndTs === undefined
+		store.hitsStatus === 'fresh' || total === 0 || exportSearch === null
 	);
 
 	const AUTO_REFRESH_CHIP = {
@@ -67,7 +72,7 @@
 			aria-label="Export"
 			title="Export"
 			disabled={exportDisabled}
-			onclick={() => (exportOpen = true)}
+			onclick={() => (exportRequest = exportSearch && { search: exportSearch, numHits: total })}
 		>
 			<Download class="size-3" aria-hidden="true" />
 		</button>
@@ -87,11 +92,10 @@
 	</div>
 </div>
 
-<ExportDialog
-	indexId={store.selectedIndex}
-	composedQuery={store.composedQuery}
-	startTs={store.resolvedStartTs}
-	endTs={store.resolvedEndTs}
-	numHits={total}
-	bind:open={exportOpen}
-/>
+{#if exportRequest}
+	<ExportDialog
+		{...exportRequest}
+		bind:format={exportFormat}
+		onClose={() => (exportRequest = null)}
+	/>
+{/if}

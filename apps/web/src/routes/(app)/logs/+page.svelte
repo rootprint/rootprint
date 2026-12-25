@@ -251,10 +251,12 @@
 		</div>
 	</div>
 
-	<LogDetailDrawer
-		hit={selectedLog}
-		onClose={() => (selectedLog = null)}
-		onReplaceHit={(h) => (selectedLog = h)}
-		{store}
-	/>
+	{#if selectedLog && store.fieldConfig}
+		<LogDetailDrawer
+			hit={selectedLog}
+			onClose={() => (selectedLog = null)}
+			onReplaceHit={(h) => (selectedLog = h)}
+			{store}
+		/>
+	{/if}
 {/if}

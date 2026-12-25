@@ -20,12 +20,6 @@ function createDirectionState(): {
 	return { loading: false, noMore: false, limited: false, error: null };
 }
 
-function hitKey(hit: Record<string, unknown>): string {
-	const id = hit['_id'];
-	if (typeof id === 'string' && id.length > 0) return id;
-	return JSON.stringify(hit);
-}
-
 export class ContextLoader {
 	readonly anchorTs: number; // seconds since epoch
 	readonly indexId: string;
@@ -42,7 +36,8 @@ export class ContextLoader {
 
 	// Each direction searches a 15-minute window; offset counts consumed hits in its boundary second.
 	#win: Record<Dir, { bound: number; offset: number; empty: number }>;
-	#seenKeys: Set<string>;
+	// Hits carry no id, so the anchor is recognised by content the first time its own window returns it.
+	#anchorJson: string | null;
 	readonly #abort = new AbortController();
 	#nextEntryKey = 0;
 
@@ -55,7 +50,7 @@ export class ContextLoader {
 			before: { bound: this.anchorTs, offset: 0, empty: 0 },
 			after: { bound: this.anchorTs, offset: 0, empty: 0 }
 		};
-		this.#seenKeys = new Set([hitKey(anchor.raw)]);
+		this.#anchorJson = JSON.stringify(anchor.raw);
 		this.entries = [this.#toEntry(anchor.raw, true)];
 	}
 
@@ -154,9 +149,10 @@ export class ContextLoader {
 	#toEntries(hits: Record<string, unknown>[]): ContextEntry[] {
 		const out: ContextEntry[] = [];
 		for (const h of hits) {
-			const k = hitKey(h);
-			if (this.#seenKeys.has(k)) continue;
-			this.#seenKeys.add(k);
+			if (this.#anchorJson !== null && JSON.stringify(h) === this.#anchorJson) {
+				this.#anchorJson = null;
+				continue;
+			}
 			out.push(this.#toEntry(h, false));
 		}
 		return out;

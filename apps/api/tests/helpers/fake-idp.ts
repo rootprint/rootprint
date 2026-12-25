@@ -14,6 +14,8 @@ export type FakeIdp = {
 	discovery: Record<string, unknown>;
 	/** Hold discovery past the API's discovery timeout. */
 	slowDiscovery: boolean;
+	/** Statuses for the next discovery requests, in order; once empty, discovery answers 200. */
+	discoveryStatuses: number[];
 	/** Next /authorize answers access_denied. */
 	denyNext: boolean;
 	/** Next ID token is signed by a key absent from /jwks, under the advertised kid. */
@@ -50,6 +52,7 @@ export async function startFakeIdp(): Promise<FakeIdp> {
 		user: { ...DEFAULT_USER },
 		discovery: {} as Record<string, unknown>,
 		slowDiscovery: false,
+		discoveryStatuses: [] as number[],
 		denyNext: false,
 		forgeNextIdToken: false,
 		tokenRequests: [] as TokenRequest[]
@@ -58,6 +61,8 @@ export async function startFakeIdp(): Promise<FakeIdp> {
 	const app = new Hono()
 		.get('/.well-known/openid-configuration', async (c) => {
 			if (state.slowDiscovery) await Bun.sleep(SLOW_DISCOVERY_MS);
+			const status = state.discoveryStatuses.shift() ?? 200;
+			if (status !== 200) return c.body(null, status as 503);
 			const i = state.issuer;
 			return c.json({
 				issuer: i,
@@ -168,6 +173,7 @@ export async function startFakeIdp(): Promise<FakeIdp> {
 			state.user = { ...DEFAULT_USER };
 			state.discovery = {};
 			state.slowDiscovery = false;
+			state.discoveryStatuses = [];
 			state.denyNext = false;
 			state.forgeNextIdToken = false;
 			state.tokenRequests.length = 0;

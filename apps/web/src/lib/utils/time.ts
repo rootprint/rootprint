@@ -78,7 +78,8 @@ export function parseRangeDateTime(dateStr: string, timeStr: string): number | n
 /** `stepMs` is the gap between ticks: below a minute, `HH:mm` would repeat on neighbouring ticks. */
 export function formatTickDate(d: Date | number, spanMs: number, stepMs: number): string {
 	if (stepMs < 60_000) return formatInZone(d, 'HH:mm:ss');
-	const oneDay = 24 * 60 * 60 * 1000;
+	// 25 hours, because a day of hourly bars also draws the partial hour at each end.
+	const oneDay = 25 * 60 * 60 * 1000;
 	return spanMs <= oneDay ? formatInZone(d, 'HH:mm') : formatInZone(d, 'MM-dd HH:mm');
 }
 
