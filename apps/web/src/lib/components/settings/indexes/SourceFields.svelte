@@ -12,6 +12,9 @@
 		mode: 'create' | 'edit';
 	} = $props();
 
+	// Quickwit can't change these once the source exists.
+	const readonly = $derived(mode === 'edit');
+
 	type Tab = 'connection' | 'transform';
 	let activeTab = $state<Tab>('connection');
 
@@ -61,55 +64,34 @@
 	<SettingsRow
 		id="src-id"
 		label="Source ID"
-		hint={mode === 'edit'
+		hint={readonly
 			? 'Immutable once the source is created.'
 			: 'Starts with a letter; 3–255 chars (letters, digits, - or _).'}
 		error={fieldErrors.sourceId}
 	>
 		{#snippet children({ id, invalid, describedBy })}
-			{#if mode === 'edit'}
-				<input
-					{id}
-					type="text"
-					value={form.sourceId}
-					class="input input-sm w-full"
-					readonly
-					aria-label="Source ID (read-only)"
-				/>
-			{:else}
-				<input
-					{id}
-					type="text"
-					bind:value={form.sourceId}
-					class="input input-sm w-full"
-					class:input-error={invalid}
-					placeholder="e.g. my-kinesis-source"
-					autocomplete="off"
-					aria-invalid={invalid ? 'true' : undefined}
-					aria-describedby={describedBy}
-				/>
-			{/if}
+			<input
+				{id}
+				type="text"
+				bind:value={form.sourceId}
+				class="input input-sm w-full"
+				class:input-error={invalid}
+				placeholder="e.g. my-kinesis-source"
+				autocomplete="off"
+				{readonly}
+				aria-invalid={invalid ? 'true' : undefined}
+				aria-describedby={describedBy}
+			/>
 		{/snippet}
 	</SettingsRow>
 
 	<SettingsRow id="src-type" label="Source type" hint="Where Quickwit reads documents from.">
 		{#snippet children({ id })}
-			{#if mode === 'edit'}
-				<input
-					{id}
-					type="text"
-					value={form.sourceType}
-					class="input input-sm w-full"
-					readonly
-					aria-label="Source type (read-only)"
-				/>
-			{:else}
-				<select {id} bind:value={form.sourceType} class="select select-sm w-full">
-					<option value="kinesis">Amazon Kinesis</option>
-					<option value="file">Amazon SQS (S3 notifications)</option>
-					<option value="kafka">Apache Kafka</option>
-				</select>
-			{/if}
+			<select {id} bind:value={form.sourceType} class="select select-sm w-full" disabled={readonly}>
+				<option value="kinesis">Amazon Kinesis</option>
+				<option value="file">Amazon SQS (S3 notifications)</option>
+				<option value="kafka">Apache Kafka</option>
+			</select>
 		{/snippet}
 	</SettingsRow>
 
@@ -117,57 +99,34 @@
 		<SettingsRow
 			id="src-stream"
 			label="Stream name"
-			hint={mode === 'edit'
-				? 'Immutable once the source is created.'
-				: 'The Kinesis stream to consume.'}
+			hint={readonly ? 'Immutable once the source is created.' : 'The Kinesis stream to consume.'}
 			error={fieldErrors.streamName}
 		>
 			{#snippet children({ id, invalid, describedBy })}
-				{#if mode === 'edit'}
-					<input
-						{id}
-						type="text"
-						value={form.streamName}
-						class="input input-sm w-full"
-						readonly
-						aria-label="Stream name (read-only)"
-					/>
-				{:else}
-					<input
-						{id}
-						type="text"
-						bind:value={form.streamName}
-						class="input input-sm w-full"
-						class:input-error={invalid}
-						placeholder="my-stream"
-						autocomplete="off"
-						aria-invalid={invalid ? 'true' : undefined}
-						aria-describedby={describedBy}
-					/>
-				{/if}
+				<input
+					{id}
+					type="text"
+					bind:value={form.streamName}
+					class="input input-sm w-full"
+					class:input-error={invalid}
+					placeholder="my-stream"
+					autocomplete="off"
+					{readonly}
+					aria-invalid={invalid ? 'true' : undefined}
+					aria-describedby={describedBy}
+				/>
 			{/snippet}
 		</SettingsRow>
 
 		<SettingsRow
 			plain
 			label="AWS endpoint"
-			hint={mode === 'edit'
+			hint={readonly
 				? 'Immutable once the source is created.'
 				: 'Provide a region or a custom endpoint — not both. Credentials come from the environment.'}
 		>
 			<div class="flex flex-col gap-2">
-				{#if mode === 'edit'}
-					<input
-						id="src-aws-endpoint"
-						type="text"
-						value={form.awsTarget === 'endpoint' ? form.endpoint : form.region}
-						class="input input-sm w-full"
-						readonly
-						aria-label={form.awsTarget === 'endpoint'
-							? 'Custom endpoint (read-only)'
-							: 'AWS region (read-only)'}
-					/>
-				{:else}
+				{#if !readonly}
 					<div class="flex gap-4 text-sm">
 						<label class="flex items-center gap-2">
 							<input
@@ -188,38 +147,40 @@
 							Custom endpoint
 						</label>
 					</div>
-					{#if form.awsTarget === 'region'}
-						<input
-							id="src-region"
-							type="text"
-							bind:value={form.region}
-							class="input input-sm w-full"
-							class:input-error={fieldErrors.region}
-							placeholder="us-east-1"
-							autocomplete="off"
-							aria-label="AWS region"
-							aria-invalid={fieldErrors.region ? 'true' : undefined}
-							aria-describedby={fieldErrors.region ? 'src-region-msg' : undefined}
-						/>
-						{#if fieldErrors.region}
-							<p id="src-region-msg" class="text-error text-xs">{fieldErrors.region}</p>
-						{/if}
-					{:else}
-						<input
-							id="src-endpoint"
-							type="text"
-							bind:value={form.endpoint}
-							class="input input-sm w-full"
-							class:input-error={fieldErrors.endpoint}
-							placeholder="http://localhost:4566"
-							autocomplete="off"
-							aria-label="Custom endpoint"
-							aria-invalid={fieldErrors.endpoint ? 'true' : undefined}
-							aria-describedby={fieldErrors.endpoint ? 'src-endpoint-msg' : undefined}
-						/>
-						{#if fieldErrors.endpoint}
-							<p id="src-endpoint-msg" class="text-error text-xs">{fieldErrors.endpoint}</p>
-						{/if}
+				{/if}
+				{#if form.awsTarget === 'region'}
+					<input
+						id="src-region"
+						type="text"
+						bind:value={form.region}
+						class="input input-sm w-full"
+						class:input-error={fieldErrors.region}
+						placeholder={readonly ? undefined : 'us-east-1'}
+						autocomplete="off"
+						{readonly}
+						aria-label="AWS region"
+						aria-invalid={fieldErrors.region ? 'true' : undefined}
+						aria-describedby={fieldErrors.region ? 'src-region-msg' : undefined}
+					/>
+					{#if fieldErrors.region}
+						<p id="src-region-msg" class="text-error text-xs">{fieldErrors.region}</p>
+					{/if}
+				{:else}
+					<input
+						id="src-endpoint"
+						type="text"
+						bind:value={form.endpoint}
+						class="input input-sm w-full"
+						class:input-error={fieldErrors.endpoint}
+						placeholder="http://localhost:4566"
+						autocomplete="off"
+						{readonly}
+						aria-label="Custom endpoint"
+						aria-invalid={fieldErrors.endpoint ? 'true' : undefined}
+						aria-describedby={fieldErrors.endpoint ? 'src-endpoint-msg' : undefined}
+					/>
+					{#if fieldErrors.endpoint}
+						<p id="src-endpoint-msg" class="text-error text-xs">{fieldErrors.endpoint}</p>
 					{/if}
 				{/if}
 			</div>
@@ -262,34 +223,22 @@
 		<SettingsRow
 			id="src-topic"
 			label="Topic"
-			hint={mode === 'edit'
-				? 'Immutable once the source is created.'
-				: 'The Kafka topic to consume.'}
+			hint={readonly ? 'Immutable once the source is created.' : 'The Kafka topic to consume.'}
 			error={fieldErrors.topic}
 		>
 			{#snippet children({ id, invalid, describedBy })}
-				{#if mode === 'edit'}
-					<input
-						{id}
-						type="text"
-						value={form.topic}
-						class="input input-sm w-full"
-						readonly
-						aria-label="Kafka topic (read-only)"
-					/>
-				{:else}
-					<input
-						{id}
-						type="text"
-						bind:value={form.topic}
-						class="input input-sm w-full"
-						class:input-error={invalid}
-						placeholder="my-topic"
-						autocomplete="off"
-						aria-invalid={invalid ? 'true' : undefined}
-						aria-describedby={describedBy}
-					/>
-				{/if}
+				<input
+					{id}
+					type="text"
+					bind:value={form.topic}
+					class="input input-sm w-full"
+					class:input-error={invalid}
+					placeholder="my-topic"
+					autocomplete="off"
+					{readonly}
+					aria-invalid={invalid ? 'true' : undefined}
+					aria-describedby={describedBy}
+				/>
 			{/snippet}
 		</SettingsRow>
 

@@ -1,15 +1,10 @@
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
 
-export function setSearchParam(
-	key: string,
-	val: string,
-	opts: { resetOffset?: boolean } = {}
-): void {
-	const { resetOffset = true } = opts;
+export function setSearchParam(key: string, val: string): void {
 	const url = new URL(page.url.href);
+	if (key !== 'offset') url.searchParams.delete('offset');
 	url.searchParams.set(key, val);
-	if (resetOffset && key !== 'offset') url.searchParams.set('offset', '0');
 	goto(url, { reset: false });
 }
 

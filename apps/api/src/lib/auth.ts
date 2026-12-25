@@ -209,28 +209,6 @@ async function loadReachableAuthConfig(): Promise<AuthConfig> {
 	}
 }
 
-/**
- * The plugin re-fetches discovery during init and silently skips the provider when
- * that fetch or its content fails. Waiting for init keeps the previous instance
- * serving meanwhile, and lets /providers report only what was actually registered.
- */
-async function buildReadyAuth(secret: string, cfg: AuthConfig) {
-	const instance = buildAuth(secret, cfg);
-	const ctx = await instance.$context;
-	if (cfg.oidc && !ctx.socialProviders.some((p) => p.id === 'oidc')) {
-		logger.warn(
-			{ 'url.full': cfg.oidc.issuerUrl, 'rootprint.oidc.retry_ms': OIDC_RETRY_MS },
-			'oidc provider skipped by better-auth init; disabled until the retry succeeds'
-		);
-		scheduleOidcRetry();
-		return {
-			instance: buildAuth(secret, { ...cfg, oidc: undefined }),
-			cfg: { ...cfg, oidc: undefined }
-		};
-	}
-	return { instance, cfg };
-}
-
 export type AuthInstance = ReturnType<typeof buildAuth>;
 
 const holder: {
@@ -275,9 +253,13 @@ async function rebuild(): Promise<void> {
 	if (holder.secret === null) {
 		throw new Error('reloadAuth called before initAuth');
 	}
-	const ready = await buildReadyAuth(holder.secret, await loadReachableAuthConfig());
-	holder.cfg = ready.cfg;
-	holder.instance = ready.instance;
+	const cfg = await loadReachableAuthConfig();
+	const instance = buildAuth(holder.secret, cfg);
+	// Keeps the previous instance serving until init finishes. If the plugin's own discovery fetch
+	// fails here, it retries on the next sign-in that names the provider.
+	await instance.$context;
+	holder.cfg = cfg;
+	holder.instance = instance;
 }
 
 let reloading = Promise.resolve();

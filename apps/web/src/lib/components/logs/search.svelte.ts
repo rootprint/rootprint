@@ -28,7 +28,6 @@ import { foldRuns, groupConsecutiveHits, type LogListRow } from '#lib/components
 import { normalizeHit } from '#lib/components/logs/normalize-hit.js';
 import { readLastIndex, writeLastIndex, clearLastIndex } from '#lib/utils/last-index.js';
 import { resolveWindow } from '#lib/utils/time-range.js';
-import { UNKNOWN_LEVEL } from '#lib/constants/level-colors.js';
 import {
 	countFieldPaths,
 	displayNameFor,
@@ -51,8 +50,6 @@ interface Hits extends SearchResult {
 	sample: FieldSample;
 }
 
-// Collapse rapid preference changes (toggles, drag-reorder) into a single PUT.
-const PREF_SAVE_DEBOUNCE_MS = 300;
 const DEFAULT_PREFS: Preferences = { displayFields: null, lineWrap: false, displayMode: 'table' };
 
 interface SearchStoreOptions {
@@ -219,12 +216,10 @@ export class SearchStore {
 	#parsedQuery: () => ParsedQuery;
 	#indexes: () => IndexOption[];
 	#onFreshSearch?: () => void;
-	#disposed = false;
 	// The latest search's signal: load-more pages under it, so the next search aborts the page.
 	#searchSignal?: AbortSignal;
-	#confirmedPrefs = DEFAULT_PREFS;
-	#prefSave: { timer: ReturnType<typeof setTimeout>; commit: () => void } | null = null;
-	#prefSaveSeq = 0;
+	// Each save replaces the whole row, so they go out one at a time: the last change must land last.
+	#prefSaves: Promise<unknown> = Promise.resolve();
 
 	// Request effects read these, never the parsed URL: a derived that recomputes to an equal value
 	// doesn't rerun its dependents, so a request refetches only when one of its own inputs changes.
@@ -374,43 +369,8 @@ export class SearchStore {
 		const levelField = this.fieldConfig?.levelField;
 		if (!levelField) return;
 
-		if (this.hasFilter(levelField, value, false)) {
-			this.removeFilter(levelField, value, false);
-			return;
-		}
-
-		// UNKNOWN is display-only, so it never counts toward "every level is selected".
-		const known = this.levels.map((l) => l.name).filter((n) => n !== UNKNOWN_LEVEL);
-		if (known.length >= 2 && this.#wouldSelectAllLevels(known, levelField, value)) {
-			this.#clearLevelFilters(levelField);
-			return;
-		}
-
-		this.addFilter(levelField, value, false);
-	}
-
-	#wouldSelectAllLevels(known: string[], levelField: string, newValue: string): boolean {
-		const positive = new Set<string>();
-		for (const f of this.filters) {
-			if (f.field !== levelField) continue;
-			if (f.exclude) return false;
-			positive.add(f.value);
-		}
-		if (positive.has(newValue)) return false;
-		for (const v of known) {
-			if (v !== newValue && !positive.has(v)) return false;
-		}
-		const allowed = new Set([...known, newValue]);
-		for (const v of positive) {
-			if (!allowed.has(v)) return false;
-		}
-		return true;
-	}
-
-	#clearLevelFilters(levelField: string): void {
-		const next = this.filters.filter((f) => !(f.field === levelField && !f.exclude));
-		if (next.length === this.filters.length) return;
-		this.navigateQuery({ filters: next });
+		if (this.hasFilter(levelField, value)) this.removeFilter(levelField, value);
+		else this.addFilter(levelField, value);
 	}
 
 	handleIndexChange(indexId: string): void {
@@ -430,10 +390,6 @@ export class SearchStore {
 	 * MUST be called inside component context (not from the constructor).
 	 */
 	setupAutoSearch(): void {
-		$effect(() => {
-			return () => this.dispose();
-		});
-
 		// Puts the remembered or first index into the URL; requests wait for it through `#index`.
 		$effect(() => {
 			const urlIndex = this.#parsedQuery().index;
@@ -562,7 +518,7 @@ export class SearchStore {
 		$effect(() => {
 			const indexId = this.#index;
 			if (indexId === null) return;
-			const saveSeqAtStart = this.#prefSaveSeq;
+			const savesAtStart = this.#prefSaves;
 			let stale = false;
 			getPreferences(indexId)
 				.catch((e: unknown): Preferences => {
@@ -572,10 +528,8 @@ export class SearchStore {
 					return DEFAULT_PREFS;
 				})
 				.then((prefs) => {
-					if (stale) return;
-					this.#confirmedPrefs = prefs;
-					// Local edits win, but retain the server value for rollback if their save fails.
-					if (this.#prefSaveSeq !== saveSeqAtStart) return;
+					// An edit made while this was loading wins over what it loaded.
+					if (stale || this.#prefSaves !== savesAtStart) return;
 					this.#savedFields = prefs.displayFields;
 					this.lineWrap = prefs.lineWrap;
 					this.displayMode = prefs.displayMode;
@@ -689,51 +643,25 @@ export class SearchStore {
 		this.#savePrefs();
 	}
 
+	// ponytail: a failed save leaves the choice on screen until the next load.
 	#savePrefs(): void {
 		const indexId = this.selectedIndex;
 		if (indexId === null) return;
-		const seq = ++this.#prefSaveSeq;
-		const snapshot = {
+		const prefs = {
 			displayFields: this.#savedFields,
 			lineWrap: this.lineWrap,
 			displayMode: this.displayMode
 		};
-		const commit = () => {
-			this.#prefSave = null;
-			setPreferences(indexId, snapshot)
-				.then((saved) => {
-					if (this.selectedIndex !== indexId || seq !== this.#prefSaveSeq) return;
-					this.#confirmedPrefs = saved;
-				})
-				.catch((e) => {
-					if (this.#disposed) return;
-					// Superseded by a newer change (or index switch) — let that one win.
-					if (this.selectedIndex !== indexId || seq !== this.#prefSaveSeq) return;
-					this.#savedFields = this.#confirmedPrefs.displayFields;
-					this.lineWrap = this.#confirmedPrefs.lineWrap;
-					this.displayMode = this.#confirmedPrefs.displayMode;
-					toast.error(e instanceof Error ? e.message : 'Failed to save display preferences');
-				});
-		};
-		if (this.#prefSave !== null) clearTimeout(this.#prefSave.timer);
-		this.#prefSave = { timer: setTimeout(commit, PREF_SAVE_DEBOUNCE_MS), commit };
+		this.#prefSaves = this.#prefSaves
+			.then(() => setPreferences(indexId, prefs))
+			.catch((e: unknown) => {
+				toast.error(e instanceof Error ? e.message : 'Failed to save display preferences');
+			});
 	}
 
 	#defaultDisplayFields(): string[] {
 		const messageField = this.fieldConfig?.messageField;
 		return messageField ? [messageField] : [];
-	}
-
-	/** Flushes any pending preference save; the request effects cancel themselves on teardown.
-	 *  Installed as the destroy cleanup by setupAutoSearch; idempotent. */
-	dispose(): void {
-		if (this.#disposed) return;
-		this.#disposed = true;
-		const pending = this.#prefSave;
-		if (pending !== null) {
-			clearTimeout(pending.timer);
-			pending.commit();
-		}
 	}
 
 	#computeLevelTotals(buckets: HistogramBucket[]): LevelBucket[] {

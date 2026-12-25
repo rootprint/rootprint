@@ -19,6 +19,7 @@ Scripts live in each `package.json`; run a workspace's with `bun --filter <works
 ## Rules
 
 - Make minimal, localized changes that follow the patterns already in the code.
+- Favor simple code for common cases. Support rare cases when the benefit justifies the extra complexity. Document intentional limitations.
 - Bun only, at the `packageManager` version in `package.json`. CI installs exactly that version and fails `--frozen-lockfile` on a `bun.lock` written by any other.
 - Type unknown values as `unknown` and narrow them; reach for `any` only when nothing else works.
 - Let errors propagate unless the fallback is deliberate.

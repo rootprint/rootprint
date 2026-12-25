@@ -55,7 +55,9 @@
 		<PanelError message="Couldn't load the summary" error={e} />
 	{/await}
 
-	{#await latency then buckets}
+	{#await latency}
+		<div class="skeleton rounded-box h-72"></div>
+	{:then buckets}
 		<div class="grid grid-cols-2 gap-4">
 			<VolumeChart {buckets} {window} />
 			<LatencyChart {buckets} {window} />

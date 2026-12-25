@@ -8,7 +8,8 @@ import { getBetterAuthSecret } from '../src/lib/secret.js';
 import { resetDb } from './helpers/db.js';
 import { startFakeIdp, type FakeIdp } from './helpers/fake-idp.js';
 import { ADMIN, providers, seedAdmin, sessionUser, waitFor } from './helpers/fixtures.js';
-import { configureOidc } from './helpers/oauth.js';
+import { Jar } from './helpers/http.js';
+import { configureOidc, oidcSignIn, redirectError } from './helpers/oauth.js';
 
 let idp: FakeIdp;
 beforeAll(async () => {
@@ -73,6 +74,18 @@ describe('oidc issuer outage', () => {
 
 		idp.up();
 		await waitFor(async () => (await providers()).oidc.enabled);
+	});
+
+	test('discovery failing between our probe and Better Auth init recovers at the next sign-in', async () => {
+		const admin = await seedAdmin();
+		await configureOidc(admin, idp);
+		idp.discoveryStatuses = [200, 503];
+		await reloadAuth();
+		expect(idp.discoveryStatuses).toHaveLength(0);
+
+		const jar = new Jar();
+		expect(redirectError(await oidcSignIn(jar))).toBeNull();
+		expect(await sessionUser(jar)).not.toBeNull();
 	});
 });
 

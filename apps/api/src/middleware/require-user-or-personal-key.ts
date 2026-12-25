@@ -1,11 +1,8 @@
-import { eq } from 'drizzle-orm';
 import type { MiddlewareHandler } from 'hono';
 import type { ApiKey } from '@better-auth/api-key';
 
-import { user } from '../db/schema.js';
 import type { AuthedEnv } from '../env.js';
 import { auth } from '../lib/auth.js';
-import { db } from '../lib/db.js';
 import { extractBearerToken } from '../utils/bearer.js';
 import { forbidden, internal, unauthorized } from '../utils/http-error.js';
 import { requireUser } from './require-user.js';
@@ -47,14 +44,8 @@ export function requireUserOrPersonalKey(required: Scope): MiddlewareHandler<Aut
 			throw unauthorized('Invalid API key', 'PERSONAL_KEY_INVALID');
 		}
 
-		const [owner] = await db
-			.select()
-			.from(user)
-			.where(eq(user.id, result.key.referenceId))
-			.limit(1);
-		if (!owner) throw unauthorized('Invalid API key', 'PERSONAL_KEY_INVALID');
-
-		c.set('session', { user: { id: owner.id, role: 'user' } });
+		// The owner always exists: deleting a user cascades to their keys.
+		c.set('session', { user: { id: result.key.referenceId, role: 'user' } });
 		c.set('apiKeyActor', { keyId: result.key.id });
 		await next();
 	};
