@@ -170,6 +170,43 @@
 				],
 				"type": "object"
 			},
+			"AlertDestinationResponse": {
+				"properties": {
+					"createdAt": {
+						"format": "date-time",
+						"type": "string"
+					},
+					"host": {
+						"type": "string"
+					},
+					"id": {
+						"type": "number"
+					},
+					"name": {
+						"type": "string"
+					},
+					"type": {
+						"enum": [
+							"slack",
+							"webhook"
+						],
+						"type": "string"
+					},
+					"updatedAt": {
+						"format": "date-time",
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"name",
+					"type",
+					"host",
+					"createdAt",
+					"updatedAt"
+				],
+				"type": "object"
+			},
 			"ApiErrorBody": {
 				"properties": {
 					"error": {
@@ -4053,6 +4090,284 @@
 				"summary": "Get raw Prometheus metrics text",
 				"tags": [
 					"System monitoring"
+				]
+			}
+		},
+		"/api/alert-destinations": {
+			"get": {
+				"operationId": "getApiAlertDestinations",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"items": {
+										"$ref": "#/components/schemas/AlertDestinationResponse"
+									},
+									"type": "array"
+								}
+							}
+						},
+						"description": "Successful response"
+					},
+					"400": {
+						"$ref": "#/components/responses/BadRequest"
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"$ref": "#/components/responses/Forbidden"
+					},
+					"404": {
+						"$ref": "#/components/responses/NotFound"
+					},
+					"500": {
+						"$ref": "#/components/responses/InternalError"
+					},
+					"503": {
+						"$ref": "#/components/responses/ServiceUnavailable"
+					}
+				},
+				"summary": "List alert destinations",
+				"tags": [
+					"Alert destinations"
+				]
+			},
+			"post": {
+				"operationId": "postApiAlertDestinations",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"properties": {
+									"name": {
+										"maxLength": 128,
+										"minLength": 1,
+										"type": "string"
+									},
+									"type": {
+										"enum": [
+											"slack",
+											"webhook"
+										],
+										"type": "string"
+									},
+									"url": {
+										"format": "uri",
+										"type": "string"
+									}
+								},
+								"required": [
+									"name",
+									"type",
+									"url"
+								],
+								"type": "object"
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AlertDestinationResponse"
+								}
+							}
+						},
+						"description": "Alert destination created"
+					},
+					"400": {
+						"$ref": "#/components/responses/BadRequest"
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"$ref": "#/components/responses/Forbidden"
+					},
+					"404": {
+						"$ref": "#/components/responses/NotFound"
+					},
+					"409": {
+						"$ref": "#/components/responses/Conflict"
+					},
+					"500": {
+						"$ref": "#/components/responses/InternalError"
+					},
+					"503": {
+						"$ref": "#/components/responses/ServiceUnavailable"
+					}
+				},
+				"summary": "Create alert destination",
+				"tags": [
+					"Alert destinations"
+				]
+			}
+		},
+		"/api/alert-destinations/{destinationId}": {
+			"delete": {
+				"operationId": "deleteApiAlertDestinationsByDestinationId",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "destinationId",
+						"required": true,
+						"schema": {
+							"minimum": 1,
+							"pattern": "^\\d+$",
+							"type": "integer"
+						}
+					}
+				],
+				"responses": {
+					"204": {
+						"description": "Alert destination deleted"
+					},
+					"400": {
+						"$ref": "#/components/responses/BadRequest"
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"$ref": "#/components/responses/Forbidden"
+					},
+					"404": {
+						"$ref": "#/components/responses/NotFound"
+					},
+					"500": {
+						"$ref": "#/components/responses/InternalError"
+					},
+					"503": {
+						"$ref": "#/components/responses/ServiceUnavailable"
+					}
+				},
+				"summary": "Delete alert destination",
+				"tags": [
+					"Alert destinations"
+				]
+			},
+			"patch": {
+				"operationId": "patchApiAlertDestinationsByDestinationId",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "destinationId",
+						"required": true,
+						"schema": {
+							"minimum": 1,
+							"pattern": "^\\d+$",
+							"type": "integer"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"properties": {
+									"name": {
+										"maxLength": 128,
+										"minLength": 1,
+										"type": "string"
+									},
+									"url": {
+										"format": "uri",
+										"type": "string"
+									}
+								},
+								"required": [],
+								"type": "object"
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AlertDestinationResponse"
+								}
+							}
+						},
+						"description": "Successful response"
+					},
+					"400": {
+						"$ref": "#/components/responses/BadRequest"
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"$ref": "#/components/responses/Forbidden"
+					},
+					"404": {
+						"$ref": "#/components/responses/NotFound"
+					},
+					"409": {
+						"$ref": "#/components/responses/Conflict"
+					},
+					"500": {
+						"$ref": "#/components/responses/InternalError"
+					},
+					"503": {
+						"$ref": "#/components/responses/ServiceUnavailable"
+					}
+				},
+				"summary": "Update alert destination",
+				"tags": [
+					"Alert destinations"
+				]
+			}
+		},
+		"/api/alert-destinations/{destinationId}/test": {
+			"post": {
+				"description": "Makes one delivery attempt. A failed delivery answers 400 `DESTINATION_TEST_FAILED` with the reason.",
+				"operationId": "postApiAlertDestinationsByDestinationIdTest",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "destinationId",
+						"required": true,
+						"schema": {
+							"minimum": 1,
+							"pattern": "^\\d+$",
+							"type": "integer"
+						}
+					}
+				],
+				"responses": {
+					"204": {
+						"description": "Test message delivered"
+					},
+					"400": {
+						"$ref": "#/components/responses/BadRequest"
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"$ref": "#/components/responses/Forbidden"
+					},
+					"404": {
+						"$ref": "#/components/responses/NotFound"
+					},
+					"500": {
+						"$ref": "#/components/responses/InternalError"
+					},
+					"503": {
+						"$ref": "#/components/responses/ServiceUnavailable"
+					}
+				},
+				"summary": "Send test message",
+				"tags": [
+					"Alert destinations"
 				]
 			}
 		},

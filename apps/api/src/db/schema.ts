@@ -14,6 +14,7 @@ import {
 	uniqueIndex
 } from 'drizzle-orm/pg-core';
 
+import type { DestinationType } from '../schemas/alert-destinations.js';
 import type { DisplayMode, Filter, SortDirection, TimeRange } from '../types.js';
 
 import { user } from './auth.schema.js';
@@ -195,5 +196,17 @@ export const searchAudit = pgTable(
 		)
 	]
 );
+
+export const alertDestination = pgTable('alert_destination', {
+	id: serial('id').primaryKey(),
+	name: text('name').notNull().unique(),
+	type: text('type').$type<DestinationType>().notNull(),
+	url: text('url').notNull(),
+	createdAt: timestamp('created_at').defaultNow().notNull(),
+	updatedAt: timestamp('updated_at')
+		.defaultNow()
+		.notNull()
+		.$onUpdate(() => new Date())
+});
 
 export * from './auth.schema.js';

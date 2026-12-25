@@ -169,6 +169,13 @@
       "when": 1794217958146,
       "tag": "0023_drop_index_context_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798213633095,
+      "tag": "0024_alert_destination",
+      "breakpoints": true
     }
   ]
 }

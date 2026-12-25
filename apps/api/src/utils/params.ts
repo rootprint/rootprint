@@ -14,3 +14,7 @@ export const UserIdParams = v.object({
 export const ApiKeyIdParams = v.object({
 	apiKeyId: positiveInt('apiKeyId')
 });
+
+export const DestinationIdParams = v.object({
+	destinationId: positiveInt('destinationId')
+});

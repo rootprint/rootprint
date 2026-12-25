@@ -1,4 +1,5 @@
 import {
+	BellRing,
 	Bot,
 	LayoutDashboard,
 	Activity,
@@ -25,7 +26,8 @@ export const navGroups: NavGroup[] = [
 		label: 'Data',
 		items: [
 			{ href: '/settings/api-keys', label: 'API keys', icon: KeyRound },
-			{ href: '/settings/indexes', label: 'Indexes', icon: Database }
+			{ href: '/settings/indexes', label: 'Indexes', icon: Database },
+			{ href: '/settings/alert-destinations', label: 'Alert destinations', icon: BellRing }
 		]
 	},
 	{
@@ -84,6 +86,7 @@ const TRAILS: Record<string, (params: Params) => BreadcrumbSegment[]> = {
 		{ label: p.sourceId ?? 'Source', mono: true }
 	],
 	'/settings/api-keys': () => [ROOT, { label: 'API keys' }],
+	'/settings/alert-destinations': () => [ROOT, { label: 'Alert destinations' }],
 	'/send-data/[integration]': (p) => [SEND_DATA, { label: p.integration ?? 'Integration' }],
 	'/settings/users': () => [ROOT, { label: 'Users' }],
 	'/settings/users/[userId]': () => [ROOT, USERS, { label: 'User' }],

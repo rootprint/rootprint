@@ -20,7 +20,7 @@ Hono backend on Bun: log ingest (NDJSON + OTLP), search proxy to Quickwit, users
 
 ## Routing & Request Handling
 
-- Session-only routers (`admin/*`, `users`, `service-accounts`, `api-keys`, `shares`, `settings`) are wrapped in `withAuth()` in `app.ts`, which mounts `requireUser`; admin routers additionally mount `requireAdmin` themselves. Routers that mix session-only and bearer-key routes (`indexes`, `views`, `exports`, `traces`, `services`) mount `requireUser` or `requireUserOrPersonalKey` themselves, per router or per route. `mcp` mounts `requireUserOrPersonalKey` behind a bearer-only guard, so it never falls back to the cookie. Ingest routes use `requireIngestKey` from `require-api-key`.
+- Session-only routers (`admin/*`, `users`, `service-accounts`, `alert-destinations`, `api-keys`, `shares`, `settings`) are wrapped in `withAuth()` in `app.ts`, which mounts `requireUser`; admin routers additionally mount `requireAdmin` themselves. Routers that mix session-only and bearer-key routes (`indexes`, `views`, `exports`, `traces`, `services`) mount `requireUser` or `requireUserOrPersonalKey` themselves, per router or per route. `mcp` mounts `requireUserOrPersonalKey` behind a bearer-only guard, so it never falls back to the cookie. Ingest routes use `requireIngestKey` from `require-api-key`.
 - Read context values via `c.get('requestId' | 'session' | 'apiKey')`. The env types (`AppEnv`, `AuthedEnv`, `KeyedEnv`) live in `src/env.ts`.
 
 ## Error Handling
@@ -44,7 +44,7 @@ pino on stdout, configured in `src/lib/logger.ts`: ISO `time`, string `level`, `
 - Field names: the OpenTelemetry semantic-convention name when one exists (`http.route`, `user.id`, `error.type`, `url.full`), else ECS (`http.request.id`), else a `rootprint.` prefix (`rootprint.index.id`). Durations are `duration_ms`. Errors stay under pino's `err`. A field keeps one type everywhere (`rootprint.api_key.id` is always a string).
 - Messages outside the request line are short lowercase event phrases (`field caps failed — falling back to schema`).
 - When wrapping an upstream failure in an `HttpError`, attach the original as `cause` (`internal` and `serviceUnavailable` take one) so the line says why.
-- Never log secrets: API keys, tokens, session cookies, client secrets.
+- Never log secrets: API keys, tokens, session cookies, client secrets, alert destination URLs. The logger drops the parameter values from Drizzle's query errors. Bun's fetch errors carry the full URL, so `services/alert-send.service.ts` never logs one.
 
 ## Validation
 

@@ -1,0 +1,17 @@
+meta {
+  name: Update Alert Destination
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{baseUrl}}/api/alert-destinations/{{destinationId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Ops webhook renamed"
+  }
+}

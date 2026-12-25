@@ -37,6 +37,7 @@ import { servicesRouter } from './routes/services.js';
 import { tracesRouter } from './routes/traces.js';
 import { usersRouter } from './routes/users.js';
 import { serviceAccountsRouter } from './routes/service-accounts.js';
+import { alertDestinationsRouter } from './routes/alert-destinations.js';
 import type { ApiErrorBody } from './types.js';
 import { HttpError, isPublicError } from './utils/http-error.js';
 import { quickwitErrorToHttp } from './lib/quickwit/errors.js';
@@ -155,6 +156,7 @@ const routes = app
 	.route('/api/admin/activity', withAuth(adminActivityRouter))
 	.route('/api/users', withAuth(usersRouter))
 	.route('/api/service-accounts', withAuth(serviceAccountsRouter))
+	.route('/api/alert-destinations', withAuth(alertDestinationsRouter))
 	.route('/api/api-keys', withAuth(apiKeysRouter))
 	.route('/api/shares', withAuth(sharesRouter))
 	.route('/api/settings', withAuth(settingsRouter))
